@@ -87,3 +87,17 @@ Choose a scenario beside the map. Select a dashed link on the map to close or re
 For a custom run, edit the demand percentage, stay, maximum walk, closures, site availability, area, stored water, daily supply or working toilets. Apply the plan to calculate changes from baseline. To reproduce a downloaded plan, run `go run . -input ukhimath-what-if.json -format json -out custom-results.json`. The dashboard keeps one custom plan in the tab. Download its inputs before replacing it.
 
 Keep the leaflet folder beside main.go when rebuilding the HTML. Its license is included in the folder and embedded in the generated page.
+
+## District Python pipeline
+
+Install the Python dependencies with `python -m pip install -r requirements.txt`.
+The original district scripts are under `src/`. Run the two scripts in
+`src/data_ingestion/` to fetch public OSM and landslide data, then run
+`python ml/train_redzone_model.py` to produce district screening and pilot inputs.
+For the original district demo, run the capacity engine, relocation solver and
+dashboard generator in that order. The original trainer is also kept under
+`src/redzone_model/` for reference. District shelter capacity and relocation outputs
+are research examples that require local verification.
+
+The document generator and bundle script are optional. The generated district
+dashboard, reports, data, and bundle stay out of Git.

@@ -64,3 +64,13 @@ Thumbs.db
 /bin/
 /dist/
 /build/
+
+# Local district outputs and credentials
+/dashboard/
+.envrc
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+secrets/
