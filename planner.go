@@ -13,12 +13,19 @@ type Link struct { ID, From, To string; WalkingMinutes int }
 type Cluster struct { Name, Node string; Population, Priority int }
 type Site struct { Name, Node string; AreaM2, DailyLitres, StoredLitres float64; Toilets int; Available bool }
 type Scenario struct { Name string; DemandPercent int; Closed []string }
+type ScreeningResult struct {
+ OSMID int64
+ OSMName string
+ Score, Urgency float64
+ Zone string
+}
 type Dataset struct {
  Title, Evidence, Coordinates string
  Nodes []Node
  Links []Link
  RedZones [][]Point
  Clusters []Cluster
+ Screening map[string]ScreeningResult `json:",omitempty"`
  Sites []Site
  Days, MaxMinutes int
  AreaPerPerson, LitresPerPersonDay float64
@@ -42,6 +49,45 @@ func inside(p Point, ring []Point) bool {
 }
 func (d Dataset) red(p Point) bool {for _,ring:=range d.RedZones {if inside(p,ring){return true}};return false}
 
+// Older planner inputs use only a polygon. A screened run needs one matched
+// prediction per origin. Shelter exclusions still use the planning polygon.
+func (d Dataset) exposed(c Cluster, p Point) bool {
+ if d.Screening == nil {
+  return d.red(p)
+ }
+ return d.Screening[c.Name].Zone == "RED"
+}
+
+func (d Dataset) validateScreening() error {
+ if d.Screening == nil {
+  return nil
+ }
+ if len(d.Screening) != len(d.Clusters) {
+  return fmt.Errorf("screening must cover every settlement exactly once")
+ }
+ ids := make(map[int64]bool)
+ for _, c := range d.Clusters {
+  prediction, ok := d.Screening[c.Name]
+  if !ok || prediction.OSMID <= 0 || ids[prediction.OSMID] || prediction.OSMName == "" {
+   return fmt.Errorf("missing or duplicate OSM match for %s", c.Name)
+  }
+  ids[prediction.OSMID] = true
+  if prediction.Score < 0 || prediction.Score > 1 || prediction.Urgency < 0 {
+   return fmt.Errorf("invalid screening values for %s", c.Name)
+  }
+  zone := "GREEN"
+  if prediction.Score >= 0.75 && prediction.Urgency >= 70 {
+   zone = "RED"
+  } else if prediction.Score >= 0.35 {
+   zone = "YELLOW"
+  }
+  if prediction.Zone != zone {
+   return fmt.Errorf("zone conflicts with screening scores for %s", c.Name)
+  }
+ }
+ return nil
+}
+
 func (d Dataset) validate() error {
  if d.Title=="" || d.Evidence=="" || d.Coordinates=="" || len(d.Scenarios)==0 || len(d.Nodes)==0 || len(d.Clusters)==0 || len(d.Sites)==0 || len(d.RedZones)==0 {return fmt.Errorf("missing dataset identity, evidence, coordinates or required inputs")}
  if d.Days<1 || d.MaxMinutes<1 || d.AreaPerPerson<=0 || d.LitresPerPersonDay<=0 || d.PeoplePerToilet<1 {return fmt.Errorf("planning parameters must be positive")}
@@ -55,7 +101,7 @@ func (d Dataset) validate() error {
  for _,s:=range d.Sites {if !nodes[s.Node] || s.Name=="" || names[s.Name] || s.AreaM2<0 || s.Toilets<0 || s.DailyLitres<0 || s.StoredLitres<0 {return fmt.Errorf("invalid site %q",s.Name)};names[s.Name]=true}
  names=map[string]bool{}
  for _,s:=range d.Scenarios {if s.Name=="" || names[s.Name] || s.DemandPercent<0 || s.DemandPercent>100{return fmt.Errorf("invalid scenario %q",s.Name)};names[s.Name]=true;for _,id:=range s.Closed {if !links[id]{return fmt.Errorf("unknown closed link %q",id)}}}
- return nil
+ return d.validateScreening()
 }
 func (d Dataset) capacity(s Site,p Point) Capacity {
  c:=Capacity{s.Name,"floor area",int(math.Floor(s.AreaM2/d.AreaPerPerson))}
@@ -103,7 +149,7 @@ func analyze(d Dataset,s Scenario) Result {
  for j,site:=range d.Sites {cap:=d.capacity(site,pos[site.Node]);r.Sites=append(r.Sites,cap);res[base+j][sink]=cap.Places}
  paths:=make([]map[string]path,len(clusters))
  for i,c:=range clusters {
-  v:=Outcome{Name:c.Name,Priority:c.Priority,InZone:d.red(pos[c.Node])}
+  v:=Outcome{Name:c.Name,Priority:c.Priority,InZone:d.exposed(c,pos[c.Node])}
   if v.InZone {v.Demand=(c.Population*s.DemandPercent+99)/100}
   paths[i]=routes(c.Node,graph)
   reachable:=false

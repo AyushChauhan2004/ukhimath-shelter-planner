@@ -2,7 +2,9 @@
 
 ## Start here
 
-Open **dashboard.html** in a browser for the worked demonstration. The shelter calculations and geographic locator run offline. The four online map styles and facility search use the internet. Select a scenario to inspect exposed clusters, schematic routes, shelter limits and allocations. Open **presentation.html** for presentation slides. Read **REPORT.md** for the research explanation. The supplied dashboard and numerical comparison were produced independently for the included dataset.
+Open **dashboard.html** to use the Ukhimath planner. In Windows Command Prompt, run `start "" "dashboard.html"` from this folder. The bundled example includes the two settlements' experimental scores, so no Python, Go, API key or server is needed to explore scenarios. The geographic locator and shelter calculations work offline. Satellite, street, terrain, dark maps and live facility searches require internet access.
+
+Expand **Random forest screening** under **Shelter scenarios** to see which settlements contribute demand. The baseline assumes two working toilets at Government Inter College. Both settlements are flagged red, giving 134 people seeking shelter, 80 assigned and 54 unserved. These are simulation results for a research prototype. Verify the locations, hazards, resources and pedestrian routes before making any real decisions.
 
 ## Run the Go application
 
@@ -24,7 +26,33 @@ No third-party Go modules, API keys or web server are needed. To distribute a na
 - **planner_test.go** checks scenario totals, water over time, zone boundaries, invalid closures and reassignment.
 - **demo.json** is editable. Its evidence statement appears on the dashboard.
 - **evidence.csv** lists the actual case records and outstanding checks. **field_inputs.csv** specifies what to collect for a field-supported run.
-- **demo-results.json** and **scenario-summary.csv** are independently calculated reference results. **REPORT.md** explains their interpretation.
+- **ml/train_redzone_model.py** trains the district model and exports the two matched Ukhimath records. **ml/requirements.txt** lists tested package versions.
+- **papers/** holds local reports, slides and archives. **results/** and **data/processed/** hold generated outputs. Git ignores these directories and **data/raw/**.
+
+## Refresh the experimental screening
+
+The standalone demo already includes results. Retraining requires the following local files, included in the integrated ZIP and excluded from Git.
+
+- `data/raw/hazard/uttarakhand_landslides.csv` from the project's NASA Global Landslide Catalog extract
+- `data/raw/osm/rudraprayag_habitations.geojson`
+- `data/raw/osm/rudraprayag_roads.geojson`
+- `data/raw/osm/rudraprayag_health.geojson`
+
+The three map extracts use [OpenStreetMap contributors' data](https://www.openstreetmap.org/copyright). From this folder in Windows Command Prompt, run the following with Python (tested with 3.14) and Go installed.
+
+```bat
+python -m venv .venv
+.venv\Scripts\python -m pip install -r ml\requirements.txt
+.venv\Scripts\python ml\train_redzone_model.py
+go run . -input results\screened.json -format html -out my-dashboard.html
+start "" "my-dashboard.html"
+```
+
+The trainer writes district GeoJSONs to `data/processed/` and a complete pilot input to `results/screened.json`. Only the two matched settlements within 3 km of Ukhimath enter the planner. To refresh the embedded demo after reviewing the results, run `.venv\Scripts\python ml\train_redzone_model.py --update-demo`, then `go run . -format html -out dashboard.html` and `go test ./...`.
+
+The random forest uses estimated slope and elevation, mapped landslide proximity and density, and distances to road vertices and health facilities. It trains on 232 catalog events and 195 generated comparison points in this dataset. The proximity features use the event inventory itself, so a training event can match its own location. Random-split scores can be optimistic. Independent spatial and temporal testing is needed before interpreting these scores as hazard probabilities.
+
+The **Screening** object maps each settlement to an OSM node, name, score, urgency and zone. Chunni is provisionally linked to Chuni (7834673859). Mangoli uses 7834673860. Red requires score ≥ 0.75 and urgency ≥ 70. Remaining scores ≥ 0.35 are yellow and the rest green. Only red settlements generate shelter demand. The model leaves census populations, priorities, links and site resources unchanged. For legacy inputs without Screening, the polygon selects settlements. The polygon always checks site exclusion.
 
 ## Input contract
 
@@ -32,7 +60,7 @@ Use unique node and link IDs. All layers must share the same coordinate system. 
 
 Each undirected link has two existing node IDs and a positive walking time in whole minutes. Use pedestrian-accessible links only. Model road crossings and gates as actual nodes. A closed link is removed in both directions. Trips longer than MaxMinutes are excluded. Travel minutes represent assumed or measured free-flow walking times. They omit congestion and assisted transport.
 
-Each cluster has a unique name, a population and a nonnegative priority. Higher numbers get first priority; input order breaks ties. Document the basis for real weights. DemandPercent is applied to exposed clusters, rounded up individually. For example, 25% of 286 rounds up to 72. The model permits splitting people across sites; household-level assignments would need household data and a different constraint.
+Each cluster has a unique name, a population and a nonnegative priority. Higher numbers get first priority. Input order breaks ties. Document the basis for real weights. DemandPercent is applied to exposed clusters, rounded up individually. For example, 25% of 286 rounds up to 72. The model permits splitting people across sites. Household-level assignments would need household data and a different constraint.
 
 Each site requires usable AreaM2, StoredLitres available at opening, dependable DailyLitres delivered at the start of each day, functional Toilets, and Available status. The formula assumes exclusive resources. Apportion shared water before entry and record the shares. If any critical site input is unknown, set Available to false, use zeros as placeholders and explain the exclusion in the evidence register. Unknown capacity is a data gap. Only include a site in an empirical run after documenting suitability and availability. Each run should retain its JSON and dated evidence register.
 
@@ -42,7 +70,7 @@ The network diagram shows place names. JSON files use node IDs. In the demo C = 
 
 ## Verification
 
-The supplied numerical reference uses an independent flow solver and checks mass balance, capacity and reachability. Go compilation and tests require a Go toolchain. Compare the scenario totals and constraints; equally good assignments may differ when sites tie. The example is small by design; the dense flow matrix is intended for pilot-scale networks of shelters and settlements.
+Run `go test -v ./...`. The example unserved totals are 0 for low demand, 54 at baseline, 72 with the Chunni approach closed, 94 with the college approach closed and 186 for high demand. Tests also cover partial matches, inconsistent classifications, changes to demand, polygon-only inputs, water, toilets and reassignment. The flow solver is designed for small pilot networks.
 
 ## Ukhimath map
 

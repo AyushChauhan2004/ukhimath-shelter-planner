@@ -144,5 +144,21 @@
       "DemandPercent": 50,
       "Closed": []
     }
-  ]
+  ],
+  "Screening": {
+    "Chunni": {
+      "OSMID": 7834673859,
+      "OSMName": "Chuni",
+      "Score": 0.9817,
+      "Urgency": 83.6,
+      "Zone": "RED"
+    },
+    "Mangoli": {
+      "OSMID": 7834673860,
+      "OSMName": "Mangoli",
+      "Score": 0.9808,
+      "Urgency": 83.0,
+      "Zone": "RED"
+    }
+  }
 }

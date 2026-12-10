@@ -105,6 +105,14 @@ body:has(.expanded){overflow:hidden}
 #scenario-panel{scroll-margin-top:14px}
 #scenario-panel h2{display:inline-block;margin:8px 20px 0 0}
 #scenario-name{font-weight:600;color:#216656}
+#screening-panel{margin:14px 0;padding:14px 16px;background:#edf5ef;border:1px solid #cadfd2;border-radius:9px}
+#screening-title{cursor:pointer;font-weight:600;color:#175445}
+#screening-table{overflow-x:auto;margin-top:12px}
+@media(max-width:520px){
+ #screening-table :is(th,td):nth-child(2){display:none}
+ #screening-table :is(th,td){padding:7px 3px;font-size:12px}
+}
+#screening-panel p{font-size:14px;max-width:86ch;margin-bottom:0}
 @media(max-width:1000px){header{display:block}header nav{margin-top:10px}.geogrid{grid-template-columns:minmax(0,1fr) 295px}.mapbar button{font-size:13px;padding:6px 7px}.mapbar{padding:7px}.map-footer{gap:8px}#mapstatus{margin-left:0}}
 @media(max-width:800px){.geogrid{grid-template-columns:minmax(0,1fr)}aside{border:0;border-top:1px solid #dce5dc}.canvas-wrap{min-height:410px}.mapbar button{padding:6px 8px}header{padding-top:0}.map-footer{padding:10px}.floatbar{top:9px;left:9px}.floatbar button{font-size:12px;padding:6px}.stats strong{font-size:26px}.panels{grid-template-columns:minmax(0,1fr)}#satellite-map .leaflet-tooltip{font-size:11px}#satellite-map .leaflet-control-attribution{font-size:9px}.keybox{bottom:39px}#what-if select{width:100%;min-width:0;font-size:14px}.plan-controls label{min-width:0}}
 
@@ -160,6 +168,12 @@ body:has(.expanded){overflow:hidden}
   <details class="facilities"><summary>Local facilities</summary>
 <ul class="directory"><li><a href="https://saras.cbse.gov.in/SARAS/AffiliatedList/AfflicationDetails/3520205" target="_blank" rel="noopener">Government Inter College, Ukhimath</a><small>School · Omkareshwar Ward 3 · CBSE directory</small><small>The <a href="https://stackschools.com/schools/05030301603/gic-ukhimath" target="_blank" rel="noopener">school profile</a> lists one boys’ toilet and one girls’ toilet. The baseline assumes both work. Change this count in the what-if planner to test a closure or a field observation.</small></li><li><a href="https://nhm.gov.in/images/pdf/nrhm-in-state/state-wise-information/uttrakhand/24x7_uttarakhand.pdf" target="_blank" rel="noopener">Primary Health Centre, Ukhimath</a><small>Health facility · National Health Mission directory</small></li></ul><p>Exact entrances and shelter capacity remain unverified. Search OpenStreetMap for additional mapped sites within 3 km.</p><button id="lookup" class="primary">Find mapped facilities</button><p id="facility-status" role="status"></p><p>Search separately in Google Maps: <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=schools+near+Ukhimath+Uttarakhand">Schools</a> &middot; <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=health+facilities+near+Ukhimath+Uttarakhand">Health facilities</a>.</p><div id="lookup-log" aria-label="Map provider responses"></div><small>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</small></details></aside></section>
 <div id="scenario-panel"><h2>Shelter scenarios</h2><span id="scenario-name"></span><p id="evidence"></p>
+<details id="screening-panel" hidden>
+ <summary id="screening-title"></summary>
+ <div id="screening-table"></div>
+ <p>Only red settlements contribute demand. Red requires a score of at least 0.75 and urgency of at least 70. The model estimates terrain and uses generated comparison points. These experimental scores have no field validation.</p>
+ <p id="match-note"></p>
+</details>
 <div class="stats" id="stats"></div><p id="finding"></p></div>
 <section id="what-if"><h2>What-if planner</h2><p>Change the assumed resources or walking access, then compare the number of people left without a place.</p>
 <form id="plan-form"><div class="plan-controls"><label>Residents seeking shelter (%)<input id="demand-share" type="number" required min="0" max="100" step="1"></label><label>Maximum walk (minutes)<input id="walk-limit" type="number" min="1" max="10000" required></label>
@@ -201,6 +215,14 @@ function show(i){const r=results[i];const stats=el('stats');stats.replaceChildre
  draw(d.Scenarios[i])
 }
 el('title').textContent=d.Title;el('evidence').textContent=d.Evidence;el('crs').textContent=d.Coordinates;
+if(d.Screening){
+ const rows=d.Clusters.map(c=>[c.Name,d.Screening[c.Name]]);
+ el('screening-panel').hidden=false;
+ el('screening-title').textContent='Random forest screening · '+rows.filter(([,s])=>s.Zone==='RED').length+' of '+rows.length+' settlements flagged red';
+ table('screening-table',['Settlement','OpenStreetMap name','Model score','Urgency','Zone'],
+   rows.map(([name,s])=>[name,s.OSMName,s.Score.toFixed(4),s.Urgency.toFixed(1),s.Zone]));
+ el('match-note').textContent=rows.filter(([name,s])=>name!==s.OSMName).map(([name,s])=>name+' is provisionally matched to '+s.OSMName+' (OSM node '+s.OSMID+').').join(' ');
+}
 results.forEach((r,i)=>{element('option',el('choice'),r.Scenario).value=i});
 table('comparison',['Scenario','Demand','Served','Unserved','No eligible route','Capacity gap'],results.map(r=>[r.Scenario,r.Demand,r.Served,r.Unserved,r.NoRoute,r.CapacityGap]));
 const initial=Math.max(0,results.findIndex(r=>r.Scenario==='Baseline'));
@@ -399,10 +421,13 @@ function drawModel(r) {
  }
  for(const c of d.Clusters){
   const v=r.Villages.find(v=>v.Name===c.Name);
-  const pin=L.circleMarker(demoPoints.get(c.Node),{radius:7,weight:2,color:'#fff',fillColor:'#ef4444',fillOpacity:1}).addTo(layers.zone);
+  const score=d.Screening?.[c.Name];
+  const fillColor=score?({RED:'#ef4444',YELLOW:'#f59e0b',GREEN:'#10b981'})[score.Zone]:'#ef4444';
+  const pin=L.circleMarker(demoPoints.get(c.Node),{radius:7,weight:2,color:'#fff',fillColor,fillOpacity:1}).addTo(layers.zone);
   pin.nodeID=c.Node;
   labelMarker(pin,c.Name,'right',[8,-13]);
   pin.bindPopup(popup(c.Name+' · scenario',[
+   ...(score?['Experimental screening · '+score.Zone+' · score '+score.Score.toFixed(4)+' · urgency '+score.Urgency.toFixed(1)]:[]),
    'Population '+c.Population+' · '+v.Demand+' seeking shelter',
    v.Served+' assigned · '+v.Unserved+' unserved',
    v.NoRoute+' without an eligible route',
@@ -479,6 +504,13 @@ el('save-csv').onclick=()=>{
  const closed=d.Links.filter(link=>(d.Scenarios[sceneIndex].Closed||[]).includes(link.ID)).map(routeName).join(' | ');
  for(const v of r.Villages)rows.push([r.Scenario,v.Name,v.Demand,v.Served,v.Unserved,v.NoRoute,v.CapacityGap,
   (v.Trips||[]).map(t=>t.Site+' ('+t.People+', '+t.Minutes+' min)').join(' | '),closed]);
+ if(d.Screening){
+  rows[0].push('Experimental zone','Model score','Urgency','OSM node');
+  for(const row of rows.slice(1)){
+   const s=d.Screening[row[1]];
+   row.push(s.Zone,s.Score,s.Urgency,s.OSMID);
+  }
+ }
  const csv=rows.map(row=>row.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\r\n');
  const url=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
  const a=document.createElement('a');
