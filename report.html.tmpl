@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ukhimath · Shelter planning</title>
+{{mapAssets}}
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f2ec;color:#1a332e;font:16px/1.5 'Segoe UI',sans-serif}main{max-width:1060px;margin:auto;padding:36px 22px}h1{font:normal clamp(32px,5vw,54px)/1.12 Georgia,serif;margin:0 0 12px}h2{font:normal 25px Georgia,serif}header{border-bottom:1px solid #b5c2b5;padding-bottom:20px}select{font:inherit;padding:8px;max-width:100%}label{display:block;margin:20px 0}.stats,.panels{display:grid;gap:15px;grid-template-columns:repeat(3,1fr)}.panels{grid-template-columns:1fr 1fr}article,section{background:#fff;padding:18px;border:1px solid #d2dbcd;border-radius:6px}strong{font-size:34px;display:block}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:8px 5px;border-bottom:1px solid #ddd}section{margin:16px 0;overflow:auto}#map{width:100%;height:245px;background:#f4f5ee}small{display:block}p{max-width:83ch}a{color:inherit}@media(max-width:700px){.panels{grid-template-columns:1fr}.stats{gap:4px}.stats article{padding:8px}}
+
+body{background:#f3f5f2;color:#183630;font-family:Inter,"Segoe UI",sans-serif}
+main{max-width:1260px;padding:24px clamp(12px,3vw,40px) 50px;margin:auto}
+header{display:flex;align-items:end;justify-content:space-between;gap:16px;padding:16px 0 22px}
+header h1{font-family:Georgia,serif;letter-spacing:-1.4px}
+header p{margin:4px 0;color:#526a61}
+header nav{display:flex;gap:16px;flex-wrap:wrap}
+header nav a,.link{font-size:14px;font-weight:600;color:#195a4b}
+section,article{border-color:#cbd8cd;border-radius:12px}
+.geogrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(230px,1fr);overflow:hidden;padding:0;background:white}
+.map-pane{min-width:0;background:#e5ebe5;display:flex;flex-direction:column}
+
+[hidden]{display:none!important}
+.mapbar{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#fbfcfb;flex-wrap:wrap}
+button,select{font:inherit;border:1px solid #b8c9bd;color:#143f34;background:white;border-radius:6px;padding:7px 11px;cursor:pointer}
+button[aria-pressed=true],button.primary{background:#1b5648;color:white;border-color:#1b5648}
+button:disabled{opacity:.55;cursor:wait}
+aside{padding:18px 20px;border-left:1px solid #cbd8cd}
+aside h2{margin:0 0 6px}aside p,aside small{font-size:14px;color:#466458}
+aside label{margin:9px 0 4px}
+#places{width:100%;margin:0 0 8px}
+#mapstatus{font-size:13px;margin-left:auto}
+.coords{font:13px Consolas,monospace;margin:4px 0 9px}
+#geo-source,#open-map{display:inline-block;margin:4px 0}
+#scenario-panel{padding-top:6px}
+#scenario-panel label{display:flex;align-items:center;gap:12px;font-weight:650;margin:12px 0}
+.stats article{border-top:4px solid #376958}
+.stats article:last-child{border-top-color:#b35936}
+#finding{margin:12px 0;color:#4d6157}
+#evidence{font-size:13px;color:#51645d}
+#map{max-width:100%}
+h2{margin-top:4px}
+@media(max-width:760px){.geogrid{grid-template-columns:1fr}aside{border-left:0;border-top:1px solid #cbd8cd}header{display:block}header nav{margin-top:10px}}
+
+main{max-width:1450px}
+header h1{font-size:clamp(32px,4vw,52px)}
+header nav{gap:18px}
+.geogrid{grid-template-columns:minmax(0,2.55fr) minmax(315px,1fr)}
+.map-pane{display:flex;flex-direction:column;min-width:0;background:#fff;position:relative}
+.mapbar{padding:11px 13px;gap:5px;border-bottom:1px solid #dce5dc}
+.mapbar button{font-weight:500;font-size:14px;padding:7px 12px;border-color:transparent;background:transparent;white-space:nowrap}
+.mapbar button:hover,button:hover:not(:disabled){background:#e5efe9;color:#143f34}
+.mapbar button[aria-pressed=true],button.primary{background:#185747;color:#fff}
+#expand{margin-left:auto;padding:2px 9px;font-size:21px;line-height:1.5;border-color:#c8d5ce}
+.canvas-wrap{position:relative;min-height:455px;flex:1;isolation:isolate}
+#satellite-map{position:absolute;inset:0;background-color:#dce7df;background-image:linear-gradient(#c6d7cd 1px,transparent 1px),linear-gradient(90deg,#c6d7cd 1px,transparent 1px);background-size:40px 40px;font-family:Inter,'Segoe UI',sans-serif;z-index:0}
+#satellite-map svg{width:revert;height:revert;background:transparent}
+#satellite-map .leaflet-control-attribution{font-size:10px;max-width:100%;white-space:normal}
+#satellite-map .leaflet-control-scale{margin:0 0 14px 14px}
+#satellite-map .leaflet-control-zoom{margin:13px;border:0}
+#satellite-map .leaflet-control-zoom a{color:white;background:#172e32f2;border-color:#506763}
+.floatbar,.keybox,#tile-note{position:absolute;z-index:1;box-shadow:0 2px 12px #0a221927;border-radius:8px}
+.floatbar{left:13px;top:13px;background:#132928ed;display:flex;padding:4px;gap:4px}
+.floatbar button,.keybox{background:#173431f5;color:white;font-size:13px;border:1px solid #57716e}
+.floatbar button{padding:6px 10px}
+.floatbar #home-map{font-size:20px;line-height:1;padding:4px 9px}
+.floatbar #cut{background:#823e37;color:white;border-color:#ae665f}
+.keybox{right:13px;bottom:32px;padding:9px 12px}
+summary{cursor:pointer;font-weight:600}
+.keybox label{margin:8px 0 2px;cursor:pointer}
+.keybox input{accent-color:#58d2ae}
+#tile-note{position:static;box-shadow:none;border-radius:0;font-size:13px;background:#eff4ed;padding:6px 12px}
+#tile-note button{font-size:12px;padding:4px 7px}
+.map-footer,.reference-links{display:flex;align-items:center;flex-wrap:wrap;gap:7px 15px}
+.map-footer{padding:13px 14px;font-size:12px;color:#344e46;border-top:1px solid #dce5dc}
+.map-footer span{display:inline-flex;align-items:center;gap:6px}
+.swatch{display:inline-block;width:10px;height:10px}
+.red{background:#ef4444;border-radius:50%}.cyan{background:#38bdf8;border-radius:2px}
+.line{width:18px;height:0;border-top:3px dashed #9747db}.shut{border-color:#e64a3a}
+#mapstatus{font-size:12px;color:#547064}
+#places,#choice{font-size:15px;width:100%;padding:8px;margin:0}
+aside label{font-weight:600;font-size:14px}
+.coords{margin:8px 0 1px}
+.analysis,.facilities{border-top:1px solid #dce5dc;padding-top:12px;margin-top:14px}
+.analysis label{margin-top:0}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:14px 0;background:#f2f6f3;padding:10px;border-radius:9px}
+.metrics span{font-size:12px;color:#536a61}
+.metrics strong{font-size:24px;line-height:1.15;font-weight:600;color:#154f41}
+.metrics div:last-child strong{color:#b8422e}
+#occupancy div{display:flex;justify-content:space-between;font-size:13px;gap:6px}
+#occupancy progress{display:block;height:7px;margin:4px 0 9px;border:none;accent-color:#227c68;width:100%;border-radius:5px;overflow:hidden}
+#occupancy progress::-webkit-progress-bar{background:#e4ece8}
+#occupancy progress::-webkit-progress-value{background:#227c68}
+#explain,aside .note{font-size:13px;line-height:1.4;margin:10px 0}
+.facilities summary{font-size:15px}
+#satellite-map .leaflet-tooltip{background:transparent;border:0;box-shadow:none;color:#fff;font-size:12px;font-weight:650;padding:0 2px;text-shadow:0 1px 3px #051f22,1px 0 2px #051f22,-1px 0 2px #051f22,0 -1px 2px #051f22;pointer-events:none}
+#satellite-map .leaflet-tooltip::before{display:none}
+#satellite-map.offline .leaflet-tooltip{color:#143d33;text-shadow:0 0 4px #fff,0 0 4px #fff}
+#satellite-map .leaflet-popup-content{font-size:13px;line-height:1.5;color:#153c32;margin:14px 20px}
+#satellite-map .leaflet-popup-content b{font-size:15px;display:block;margin:0 0 5px}
+#satellite-map .leaflet-popup-content button{display:block;font-size:13px;margin-top:8px}
+.site-pin{background:#38bdf8;border:2px solid white;box-shadow:0 1px 5px #092b35;border-radius:3px}
+.map-pane.expanded{position:fixed;z-index:999;inset:0}
+.map-pane.expanded .canvas-wrap{min-height:0}
+body:has(.expanded){overflow:hidden}
+#what-if input{min-width:0;width:100%}
+#what-if label.available{display:flex;align-items:center;gap:8px}
+#what-if .available input{width:auto;accent-color:#185747}
+#scenario-panel{scroll-margin-top:14px}
+#scenario-panel h2{display:inline-block;margin:8px 20px 0 0}
+#scenario-name{font-weight:600;color:#216656}
+@media(max-width:1000px){header{display:block}header nav{margin-top:10px}.geogrid{grid-template-columns:minmax(0,1fr) 295px}.mapbar button{font-size:13px;padding:6px 7px}.mapbar{padding:7px}.map-footer{gap:8px}#mapstatus{margin-left:0}}
+@media(max-width:800px){.geogrid{grid-template-columns:minmax(0,1fr)}aside{border:0;border-top:1px solid #dce5dc}.canvas-wrap{min-height:410px}.mapbar button{padding:6px 8px}header{padding-top:0}.map-footer{padding:10px}.floatbar{top:9px;left:9px}.floatbar button{font-size:12px;padding:6px}.stats strong{font-size:26px}.panels{grid-template-columns:minmax(0,1fr)}#satellite-map .leaflet-tooltip{font-size:11px}#satellite-map .leaflet-control-attribution{font-size:9px}.keybox{bottom:39px}#what-if select{width:100%;min-width:0;font-size:14px}.plan-controls label{min-width:0}}
+
+.directory{list-style:none;margin:8px 0 12px;padding:0}.directory li{padding:7px 0;border-bottom:1px solid #dbe4dc}.directory li a{font-weight:600}.directory li small{display:block;font-size:12px;margin-top:3px}#what-if{scroll-margin-top:16px}.plan-controls,#resource-editor{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px}#what-if label{display:grid;gap:4px;margin:7px 0;font-size:14px}#what-if fieldset{min-width:0;margin:10px 0;border:1px solid #c9d8d0;border-radius:8px;padding:8px 14px}#what-if legend{font-weight:650;color:#214c40}#what-if input{font:inherit;padding:8px 10px;border-radius:6px;background:#fff;border:1px solid #b8c9bd}#what-if .plan-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}#download-input:disabled{cursor:default}#difference{font-weight:650;color:#235849}</style><main><header><div><h1 id="title"></h1><p>Rudraprayag district, Uttarakhand</p></div><nav><a href="#geography">Study area</a><a href="#scenario-panel">Shelter scenarios</a><a href="#what-if">What-if planner</a></nav></header>
+<section id="geography" class="geogrid" aria-label="Ukhimath geographic explorer">
+ <div class="map-pane" id="map-pane">
+  <div class="mapbar" role="group" aria-label="Map style">
+   <button data-mode="sat" id="sat">Satellite</button>
+   <button data-mode="street" id="street">Street map</button>
+   <button data-mode="topo" id="topo">Topographic</button>
+   <button data-mode="dark" id="dark">Dark canvas</button>
+   <button data-mode="offline" id="reference">Offline locator</button>
+   <button id="expand" title="Full screen" aria-label="Full screen" aria-pressed="false">⛶</button>
+  </div>
+  <div class="canvas-wrap">
+   <div id="satellite-map" aria-label="Ukhimath interactive map"></div>
+   <div class="floatbar">
+    <button id="home-map" aria-label="Fit Ukhimath study area" title="Fit study area">⌂</button>
+    <button id="cut">Close Chunni link</button>
+    <button id="save-csv">Export CSV ↓</button>
+   </div>
+   <details class="keybox"><summary>Map layers</summary>
+    <label><input id="land-layer" type="checkbox" checked> Geographic references</label>
+    <label><input id="zone-layer" type="checkbox" checked> Illustrative exposure</label>
+    <label><input id="site-layer" type="checkbox" checked> Candidate shelters</label>
+    <label><input id="link-layer" type="checkbox" checked> Simulated links</label>
+   </details>
+  </div>
+  <div id="tile-note" role="status" hidden><span></span> <button id="retry-tiles">Retry</button></div>
+  <div class="map-footer">
+   <span><i class="swatch red"></i>Settlement</span>
+   <span><i class="swatch" style="background:#ffcc57;border-radius:50%"></i>Landmark</span>
+   <span><i class="swatch cyan"></i>Shelter</span>
+   <span><i class="swatch line"></i>Walking link</span>
+   <span><i class="swatch line shut"></i>Closed</span>
+   <span id="mapstatus" role="status"></span>
+  </div>
+ </div>
+ <aside>
+  <h2>Study area</h2>
+  <label for="places">Focus on a place</label><select id="places"></select>
+  <div id="coords" class="coords"></div>
+  <div class="reference-links"><a id="geo-source" class="link" target="_blank" rel="noopener">Place record ↗</a>
+  <a id="open-map" class="link" target="_blank" rel="noopener">Street map ↗</a></div>
+  <div class="analysis">
+   <label for="choice">Shelter scenario</label><select id="choice"></select>
+   <div class="metrics" id="map-values" aria-live="polite"></div>
+   <div id="occupancy"></div>
+   <p id="explain"></p>
+   <a href="#what-if" class="link">Edit what-if inputs ↓</a>
+  </div>
+  <p class="note">Select a dashed link to close or reopen it. The shaded zone, settlements, shelters and walking links show a simulated layout. Entrances and paths need field checks.</p>
+  <details class="facilities"><summary>Local facilities</summary>
+<ul class="directory"><li><a href="https://saras.cbse.gov.in/SARAS/AffiliatedList/AfflicationDetails/3520205" target="_blank" rel="noopener">Government Inter College, Ukhimath</a><small>School · Omkareshwar Ward 3 · CBSE directory</small><small>The <a href="https://stackschools.com/schools/05030301603/gic-ukhimath" target="_blank" rel="noopener">school profile</a> lists one boys’ toilet and one girls’ toilet. The baseline assumes both work. Change this count in the what-if planner to test a closure or a field observation.</small></li><li><a href="https://nhm.gov.in/images/pdf/nrhm-in-state/state-wise-information/uttrakhand/24x7_uttarakhand.pdf" target="_blank" rel="noopener">Primary Health Centre, Ukhimath</a><small>Health facility · National Health Mission directory</small></li></ul><p>Exact entrances and shelter capacity remain unverified. Search OpenStreetMap for additional mapped sites within 3 km.</p><button id="lookup" class="primary">Find mapped facilities</button><p id="facility-status" role="status"></p><p>Search separately in Google Maps: <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=schools+near+Ukhimath+Uttarakhand">Schools</a> &middot; <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=health+facilities+near+Ukhimath+Uttarakhand">Health facilities</a>.</p><div id="lookup-log" aria-label="Map provider responses"></div><small>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</small></details></aside></section>
+<div id="scenario-panel"><h2>Shelter scenarios</h2><span id="scenario-name"></span><p id="evidence"></p>
+<div class="stats" id="stats"></div><p id="finding"></p></div>
+<section id="what-if"><h2>What-if planner</h2><p>Change the assumed resources or walking access, then compare the number of people left without a place.</p>
+<form id="plan-form"><div class="plan-controls"><label>Residents seeking shelter (%)<input id="demand-share" type="number" required min="0" max="100" step="1"></label><label>Maximum walk (minutes)<input id="walk-limit" type="number" min="1" max="10000" required></label>
+<label>Stay (days)<input id="duration" type="number" min="1" max="3650" required></label></div>
+<fieldset id="closures"><legend>Simulated walking closures</legend></fieldset><div id="resource-editor"></div>
+<div class="plan-actions"><button type="submit" class="primary">Apply custom plan</button><button type="button" id="restore-plan">Restore baseline</button><button type="button" id="download-input" disabled>Download custom inputs</button></div></form>
+<small id="plan-status" role="status"></small><h3>Change from baseline</h3><p id="difference" aria-live="polite"></p><div id="delta-table"></div></section><div class="panels"><section><h2>Simulated walking network</h2><svg id="map" viewBox="0 0 420 240" role="img" aria-label="Scenario network and planning zone"></svg><small>Shaded polygon · planning zone. Dashed link · simulated closure.</small><small id="crs"></small></section><section><h2>Shelter resources</h2><div id="caps"></div><p id="rules"></p></section></div>
+<section><h2>Demand by settlement</h2><div id="villages"></div></section>
+<section><h2>Assignments and walking times</h2><div id="trips"></div></section>
+<section><h2>Scenario comparison</h2><div id="comparison"></div></section>
+</main><script>
+const report={{.}};
+const d=report.Data, results=report.Results, el=id=>document.getElementById(id);
+function element(tag,parent,value){const n=document.createElement(tag);parent.appendChild(n);if(value!==undefined)n.textContent=value;return n}
+function table(id,cols,rows){const root=el(id);root.replaceChildren();const t=element('table',root),h=element('tr',t);cols.forEach(v=>element('th',h,v));rows.forEach(row=>{const tr=element('tr',t);row.forEach(v=>element('td',tr,v))})}
+function placeName(id){
+ const cluster=d.Clusters.find(c=>c.Node===id);
+ if(cluster)return cluster.Name;
+ const site=d.Sites.find(s=>s.Node===id);
+ if(site)return site.Name==='GIC Ukhimath'?'Government Inter College, Ukhimath':site.Name;
+ return id==='J'?'Walking junction':'Junction '+id;
+}
+function routeName(link){return placeName(link.From)+' to '+placeName(link.To)}
+function draw(s){
+ const root=el('map');root.replaceChildren();
+ const all=d.Nodes.concat(...d.RedZones);const xs=all.map(p=>p.X),ys=all.map(p=>p.Y),left=Math.min(...xs),top=Math.max(...ys);
+ const scale=Math.min(340/(Math.max(...xs)-left||1),182/(top-Math.min(...ys)||1));const pt=p=>[25+(p.X-left)*scale,25+(top-p.Y)*scale];
+ function shape(tag,attr){const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attr))n.setAttribute(k,v);root.appendChild(n);return n}
+ d.RedZones.forEach(r=>shape('polygon',{points:r.map(p=>pt(p).join(',')).join(' '),fill:'#eed2bd'}));
+ const nodes=new Map(d.Nodes.map(n=>[n.ID,pt(n)]));
+ d.Links.forEach(l=>{const [x1,y1]=nodes.get(l.From),[x2,y2]=nodes.get(l.To),closed=(s.Closed||[]).includes(l.ID);shape('line',{x1,y1,x2,y2,stroke:closed?'#bd422b':'#345b50','stroke-width':3,'stroke-dasharray':closed?'6 4':'none'})});
+ nodes.forEach(([x,y],id)=>{shape('circle',{cx:x,cy:y,r:5,fill:'#153c32'});shape('text',{x:x+(x>220?-7:7),y:y+(x>220?-9:13),'text-anchor':x>220?'end':'start','font-size':12}).textContent=placeName(id)})
+}
+function show(i){const r=results[i];const stats=el('stats');stats.replaceChildren();[['Demand',r.Demand],['Assigned',r.Served],['Unserved',r.Unserved]].forEach(([k,v])=>{const a=element('article',stats);element('span',a,k);element('strong',a,v)});
+ table('caps',['Site','Places','Limiting resource'],r.Sites.map(s=>[s.Name,s.Places,s.Limit]));
+ table('villages',['Settlement','In zone','Demand','Served','No eligible route','Capacity gap'],r.Villages.map(v=>[v.Name,v.InZone?'Yes':'No',v.Demand,v.Served,v.NoRoute,v.CapacityGap]));
+ table('trips',['Origin','Site','People','Minutes','Walking route'],r.Villages.flatMap(v=>(v.Trips||[]).map(t=>[v.Name,t.Site,t.People,t.Minutes,t.Via.map(placeName).join(' → ')])));
+ el('finding').textContent=r.NoRoute+' people have no eligible route within the travel limit. '+r.CapacityGap+' more can reach a site but have no available place.';
+ draw(d.Scenarios[i])
+}
+el('title').textContent=d.Title;el('evidence').textContent=d.Evidence;el('crs').textContent=d.Coordinates;
+results.forEach((r,i)=>{element('option',el('choice'),r.Scenario).value=i});
+table('comparison',['Scenario','Demand','Served','Unserved','No eligible route','Capacity gap'],results.map(r=>[r.Scenario,r.Demand,r.Served,r.Unserved,r.NoRoute,r.CapacityGap]));
+const initial=Math.max(0,results.findIndex(r=>r.Scenario==='Baseline'));
+// Geographic references are independent of the illustrative walking network.
+const origin = [30.51572, 79.09180];
+const places = [
+ {name:'Ukhimath town', lat:origin[0], lon:origin[1], url:'https://www.geonames.org/1253905/ukhimath.html'},
+ {name:'Omkareshwar Temple', lat:30.51833333, lon:79.09555556, url:'https://www.wikidata.org/wiki/Q123989540'}
+];
+function addOption(place,index) {
+ element('option',el('places'),place.name).value=index;
+}
+places.forEach(addOption);
+const mapView=L.map('satellite-map',{
+ center:origin,zoom:14,minZoom:13,maxZoom:18,zoomControl:false,
+ maxBounds:[[30.48,79.05],[30.55,79.134]],maxBoundsViscosity:1,
+ scrollWheelZoom:false,zoomSnap:0.25,zoomDelta:1
+});
+L.control.zoom({position:'topright'}).addTo(mapView);
+L.control.scale({imperial:false,maxWidth:95}).addTo(mapView);
+const esri='https://server.arcgisonline.com/ArcGIS/rest/services/';
+const osm='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>';
+const maps={
+ sat:{name:'Esri World Imagery',url:esri+'World_Imagery/MapServer/tile/{z}/{y}/{x}',credit:'Imagery &copy; Esri, Maxar, Earthstar Geographics, GIS User Community'},
+ street:{name:'OpenStreetMap',url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',credit:osm},
+ topo:{name:'Esri World Topographic',url:esri+'World_Topo_Map/MapServer/tile/{z}/{y}/{x}',credit:'Esri, HERE, Garmin, USGS, NGA, GIS User Community, '+osm},
+ dark:{name:'Esri Dark Gray Canvas',url:esri+'Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',credit:'Esri, HERE, Garmin, GIS User Community, '+osm},
+ offline:{name:'Offline locator'}
+};
+let activeLayer=null, mode='', failedMode='', tileTimer;
+function selectMap(key) {
+ clearTimeout(tileTimer);
+ if(activeLayer)activeLayer.remove();
+ activeLayer=null;
+ mode=key;
+ const spec=maps[key];
+ el('tile-note').hidden=true;
+ el('mapstatus').textContent=spec.name;
+ el('satellite-map').classList.toggle('offline',key==='offline');
+ document.querySelectorAll('[data-mode]').forEach(button=>{
+  button.setAttribute('aria-pressed',button.dataset.mode===key);
+ });
+ if(!spec.url)return;
+ const layer=L.tileLayer(spec.url,{maxZoom:18,maxNativeZoom:key==='dark'?16:18,attribution:spec.credit,keepBuffer:1});
+ activeLayer=layer;
+ function checkTiles(){
+  if(activeLayer!==layer)return;
+  const container=layer.getContainer();
+  if(Array.from(container.querySelectorAll('img')).some(img=>img.naturalWidth>0))return;
+  selectMap('offline');
+  failedMode=key;
+  el('tile-note').querySelector('span').textContent=spec.name+' unavailable. Showing the offline locator.';
+  el('tile-note').hidden=false;
+ }
+ layer.on('loading',()=>{
+  clearTimeout(tileTimer);
+  tileTimer=setTimeout(checkTiles,18000);
+ });
+ layer.on('tileerror',e=>{e.tile.style.visibility='hidden'});
+ layer.on('load',()=>{
+  if(activeLayer!==layer)return;
+  clearTimeout(tileTimer);
+  const tiles=Array.from(layer.getContainer().querySelectorAll('img'));
+  // Let Leaflet finish the last tile callback before removing a failed layer.
+  if(tiles.length && tiles.every(t=>!t.naturalWidth))tileTimer=setTimeout(checkTiles,0);
+  else if(tiles.some(t=>!t.naturalWidth)){
+   failedMode=key;
+   el('tile-note').querySelector('span').textContent='Some tiles are unavailable.';
+   el('tile-note').hidden=false;
+  }else el('tile-note').hidden=true;
+ });
+ layer.addTo(mapView);
+}
+document.querySelectorAll('[data-mode]').forEach(button=>button.onclick=()=>selectMap(button.dataset.mode));
+el('retry-tiles').onclick=()=>selectMap(failedMode);
+window.addEventListener('offline',()=>selectMap('offline'));
+let sceneIndex=initial;
+const layers={};
+for(const id of ['land','zone','site','link']) {
+ const group=layers[id]=L.layerGroup().addTo(mapView);
+ el(id+'-layer').onchange=e=>{
+  if(e.target.checked)group.addTo(mapView);
+  else group.remove();
+ };
+}
+const demoLayout=d.Coordinates==='Local schematic units; no geographic reference';
+const demoPoints=new Map();
+// This transform is only for displaying the pilot diagram. Never export it as surveyed coordinates.
+function illustrate(p) {
+ return [origin[0]+(p.Y-48)*0.00021,origin[1]+(p.X-47)*0.00034];
+}
+if(demoLayout) {
+ d.Nodes.forEach(n=>demoPoints.set(n.ID,illustrate(n)));
+ for(const item of d.Clusters.concat(d.Sites)){
+  const option=element('option',el('places'),placeName(item.Node)+' (scenario)');
+  option.value='demo:'+item.Node;
+ }
+}
+function focusReference(i) {
+ const p=places[i];
+ el('places').value=String(i);
+ el('coords').textContent=p.lat.toFixed(5)+'° N · '+p.lon.toFixed(5)+'° E';
+ el('geo-source').href=p.url;
+ el('open-map').href='https://www.openstreetmap.org/?mlat='+p.lat+'&mlon='+p.lon+'#map=16/'+p.lat+'/'+p.lon;
+ document.querySelector('.reference-links').hidden=false;
+}
+function fitStudy() {
+ mapView.closePopup();
+ focusReference(0);
+ const bounds=L.latLngBounds(places.slice(0,2).map(p=>[p.lat,p.lon]));
+ demoPoints.forEach(pt=>bounds.extend(pt));
+ mapView.fitBounds(bounds,{paddingTopLeft:[55,95],paddingBottomRight:[55,100],maxZoom:15,animate:false});
+}
+el('home-map').onclick=fitStudy;
+el('places').onchange=()=>{
+ const selected=el('places').value;
+ if(selected.startsWith('demo:')){
+  const id=selected.slice(5);
+  const layer=d.Sites.some(s=>s.Node===id)?'site':'zone';
+  el(layer+'-layer').checked=true;
+  layers[layer].addTo(mapView);
+  document.querySelector('.reference-links').hidden=true;
+  el('coords').textContent='Illustrative position · unverified';
+  mapView.setView(demoPoints.get(id),15,{animate:false});
+  layers[layer].getLayers().find(item=>item.nodeID===id)?.openPopup();
+ }else{
+  focusReference(Number(selected));
+  el('land-layer').checked=true;
+  layers.land.addTo(mapView);
+  const p=places[Number(selected)];
+  mapView.setView([p.lat,p.lon],15,{animate:false});
+  layers.land.getLayers()[Number(selected)]?.openPopup();
+ }
+};
+function toggleExpand(){
+ const expanded=el('map-pane').classList.toggle('expanded');
+ el('expand').setAttribute('aria-pressed',expanded);
+ el('expand').title=expanded?'Exit full screen':'Full screen';
+ el('expand').setAttribute('aria-label',el('expand').title);
+ mapView.invalidateSize();
+}
+el('expand').onclick=toggleExpand;
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&el('map-pane').classList.contains('expanded'))toggleExpand();
+});
+new ResizeObserver(()=>mapView.invalidateSize({pan:false})).observe(el('satellite-map'));
+mapView.on('focus',()=>mapView.scrollWheelZoom.enable());
+mapView.on('blur mouseout',()=>mapView.scrollWheelZoom.disable());
+function popup(title,lines,action,callback) {
+ const card=document.createElement('div');
+ element('b',card,title);
+ lines.forEach(line=>element('div',card,line));
+ if(action)element('button',card,action).onclick=callback;
+ return card;
+}
+function labelMarker(marker,label,direction='right',offset=[6,0]){
+ const span=document.createElement('span');
+ span.textContent=label;
+ marker.bindTooltip(span,{permanent:true,direction,offset,opacity:1});
+}
+function drawReferences(){
+ layers.land.clearLayers();
+ places.forEach((p,i)=>{
+  const marker=L.circleMarker([p.lat,p.lon],{radius:6,color:'#20312c',weight:2,fillColor:i<2?'#ffcc57':'#65d7b9',fillOpacity:1}).addTo(layers.land);
+  if(i<2)labelMarker(marker,p.name,i?'top':'bottom',i?[0,-6]:[0,7]);
+  else {
+   const label=document.createElement('span');
+   label.textContent=p.name;
+   marker.bindTooltip(label);
+  }
+  marker.bindPopup(popup(p.name,[p.lat.toFixed(5)+'° N · '+p.lon.toFixed(5)+'° E',i<2?'Geographic reference':'Mapped facility · shelter status unverified']));
+  marker.on('click',()=>focusReference(i));
+ });
+}
+function editPlan(){
+ if(el('map-pane').classList.contains('expanded'))toggleExpand();
+ el('what-if').scrollIntoView({behavior:'smooth'});
+}
+function drawModel(r) {
+ for(const id of ['link','site','zone'])layers[id].clearLayers();
+ if(!demoLayout)return;
+ d.RedZones.forEach(ring=>L.polygon(ring.map(illustrate),{
+  color:'#f95753',weight:2,dashArray:'7 5',fillOpacity:0.14
+ }).bindPopup('Illustrative exposure area · planning exercise').addTo(layers.zone));
+ const closed=d.Scenarios[sceneIndex].Closed||[];
+ for(const edge of d.Links){
+  const ends=[demoPoints.get(edge.From),demoPoints.get(edge.To)];
+  const blocked=closed.includes(edge.ID);
+  const detail=popup(routeName(edge),[
+   'Simulated walk · '+edge.WalkingMinutes+' min',blocked?'Link closed':'Link open'
+  ],blocked?'Reopen link':'Simulate closure',()=>toggleLink(edge.ID));
+  L.polyline(ends,{color:'#162a38',opacity:0.45,weight:6,interactive:false}).addTo(layers.link);
+  L.polyline(ends,{color:blocked?'#ff6255':'#bf8cff',weight:3.5,dashArray:blocked?'4 7':'9 6'}).addTo(layers.link);
+  const hit=L.polyline(ends,{opacity:0,weight:18}).bindPopup(detail).addTo(layers.link);
+  if(blocked)labelMarker(hit,'× Closed','top',[0,-2]);
+ }
+ for(const c of d.Clusters){
+  const v=r.Villages.find(v=>v.Name===c.Name);
+  const pin=L.circleMarker(demoPoints.get(c.Node),{radius:7,weight:2,color:'#fff',fillColor:'#ef4444',fillOpacity:1}).addTo(layers.zone);
+  pin.nodeID=c.Node;
+  labelMarker(pin,c.Name,'right',[8,-13]);
+  pin.bindPopup(popup(c.Name+' · scenario',[
+   'Population '+c.Population+' · '+v.Demand+' seeking shelter',
+   v.Served+' assigned · '+v.Unserved+' unserved',
+   v.NoRoute+' without an eligible route',
+   ...(v.Trips||[]).map(t=>t.Site+' · '+t.People+' people · '+t.Minutes+' min')
+  ],'Edit what-if plan',editPlan));
+ }
+ d.Sites.forEach((s,i)=>{
+  const site=r.Sites[i];
+  const pin=L.marker(demoPoints.get(s.Node),{icon:L.divIcon({className:'site-pin',iconSize:[15,15]}),title:site.Name}).addTo(layers.site);
+  pin.nodeID=s.Node;
+  labelMarker(pin,site.Name,'left',[-8,-16]);
+  pin.bindPopup(popup(placeName(s.Node),[
+   'Candidate shelter · illustrative site',
+   usedPlaces(r,site)+' of '+site.Places+' places assigned',
+   'Limit: '+site.Limit
+  ],'Edit shelter inputs',editPlan));
+ });
+ layers.land.eachLayer(item=>item.bringToFront());
+}
+function usedPlaces(r,site){
+ return r.Villages.flatMap(v=>v.Trips||[]).filter(t=>t.Site===site.Name).reduce((total,t)=>total+t.People,0);
+}
+function showSummary(r){
+ el('scenario-name').textContent=r.Scenario;
+ const values=el('map-values');
+ values.replaceChildren();
+ for(const [name,value] of [['Demand',r.Demand],['Assigned',r.Served],['Unserved',r.Unserved]]){
+  const metric=element('div',values);
+  element('strong',metric,value);
+  element('span',metric,name);
+ }
+ const occupancy=el('occupancy');
+ occupancy.replaceChildren();
+ for(const site of r.Sites){
+  const used=usedPlaces(r,site);
+  const row=element('div',occupancy);
+  element('span',row,site.Name);
+  element('b',row,used+' / '+site.Places);
+  const bar=element('progress',occupancy);
+  bar.max=site.Places||1;
+  bar.value=used;
+  bar.setAttribute('aria-label',site.Name+' occupied places');
+ }
+ el('explain').textContent=r.NoRoute+' without an eligible route · '+r.CapacityGap+' without a place on reachable routes.';
+}
+function updateScenario(i){
+ sceneIndex=i;
+ el('choice').value=i;
+ show(i);
+ showSummary(results[i]);
+ compareResult(i);
+ const closed=d.Scenarios[i].Closed||[];
+ el('cut').hidden=!d.Links.some(link=>link.ID==='c-j');
+ el('cut').textContent=closed.includes('c-j')?'Reopen Chunni link':'Close Chunni link';
+ drawModel(results[i]);
+ syncInputs(i);
+}
+function toggleLink(id){
+ const current=d.Scenarios[sceneIndex];
+ const closed=new Set(current.Closed||[]);
+ if(closed.has(id))closed.delete(id);
+ else closed.add(id);
+ const plan=sceneIndex===customIndex?savedPlan:originalData;
+ const index=originalData.Scenarios.findIndex(s=>s.DemandPercent===current.DemandPercent &&
+  (s.Closed||[]).length===closed.size && (s.Closed||[]).every(link=>closed.has(link)));
+ if(plan===originalData && index>=0)updateScenario(index);
+ else applyCustom(structuredClone(plan),current.DemandPercent,Array.from(closed));
+}
+el('choice').onchange=e=>updateScenario(Number(e.target.value));
+el('cut').onclick=()=>toggleLink('c-j');
+el('save-csv').onclick=()=>{
+ const r=results[sceneIndex];
+ const rows=[['Scenario','Settlement','Demand','Served','Unserved','No eligible route','Capacity gap','Assignments (people, walking minutes)','Simulated closures']];
+ const closed=d.Links.filter(link=>(d.Scenarios[sceneIndex].Closed||[]).includes(link.ID)).map(routeName).join(' | ');
+ for(const v of r.Villages)rows.push([r.Scenario,v.Name,v.Demand,v.Served,v.Unserved,v.NoRoute,v.CapacityGap,
+  (v.Trips||[]).map(t=>t.Site+' ('+t.People+', '+t.Minutes+' min)').join(' | '),closed]);
+ const csv=rows.map(row=>row.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ const url=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
+ const a=document.createElement('a');
+ a.href=url;
+ a.download='ukhimath-scenario.csv';
+ a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+drawReferences();
+fitStudy();
+selectMap(navigator.onLine?'sat':'offline');
+
+const osmKind={school:'School',college:'College',hospital:'Hospital',clinic:'Clinic',doctors:'Clinic'};
+async function findFacilities(){
+ const btn=el('lookup'),msg=el('facility-status');
+ const log=el('lookup-log');log.replaceChildren();
+ btn.disabled=true;msg.textContent='Requesting mapped facilities…';
+ try{
+ const query='[out:json][timeout:15];nwr(around:3000,30.51572,79.09180)["amenity"~"^(school|college|hospital|clinic|doctors)$"];out center 100;';
+ const atlas=new URL('https://api.ohsome.org/v1/elements/centroid');
+ atlas.search=new URLSearchParams({bcircles:'79.09180,30.51572,3000',filter:'amenity in (school,college,hospital,clinic,doctors)',properties:'tags'}).toString();
+ const overpass=new URL('https://overpass-api.de/api/interpreter');
+ overpass.searchParams.set('data',query);
+ let data,provider;
+ for(const url of [atlas,overpass]){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+  provider=url===atlas?'ohsome':'Overpass';
+  msg.textContent='Searching via '+provider+'...';
+  try{
+   const response=await fetch(url,{signal:controller.signal});
+   if(!response.ok)throw Error('HTTP '+response.status);
+   const body=await response.text();
+   if(body.trimStart().startsWith('<'))throw Error('Provider returned an XML or HTML page.');
+   const result=JSON.parse(body);
+   if(url===atlas){
+    if(!Array.isArray(result.features))throw Error('Missing facility results.');
+    data={elements:result.features.filter(f=>f.geometry?.type==='Point').map(f=>{
+     const tags=f.properties||{},[lon,lat]=f.geometry.coordinates;
+     const id=String(tags['@osmId']||'').match(/^(node|way|relation)\/(\d+)$/);
+     return {lon,lat,tags,type:id?.[1],id:id?Number(id[2]):null};
+    })};
+   }else{
+    if(result.remark||!Array.isArray(result.elements))throw Error('Incomplete provider response.');
+    data=result;
+   }
+   break;
+  }catch(error){
+   element('p',log,provider+' - '+(controller.signal.aborted?'Timed out':error.message));
+  }finally{clearTimeout(timer)}
+ }
+ if(!data)throw Error('No provider responded.');
+ const found=new Map();
+ for(const v of data.elements){
+ const pt=v.center||v,kind=osmKind[v.tags?.amenity];
+ if(!kind||!Number.isFinite(pt.lat)||!Number.isFinite(pt.lon))continue;
+ if(mapView.distance(origin,[pt.lat,pt.lon])>3000)continue;
+ const link=['node','way','relation'].includes(v.type)&&Number.isSafeInteger(v.id)
+  ?'https://www.openstreetmap.org/'+v.type+'/'+v.id
+  :'https://www.openstreetmap.org/?mlat='+pt.lat+'&mlon='+pt.lon+'#map=18/'+pt.lat+'/'+pt.lon;
+ found.set(link,{name:(v.tags['name:en']||v.tags.name||('Unnamed '+kind.toLowerCase()))+' · '+kind,lat:pt.lat,lon:pt.lon,url:link})
+ }
+ const options=Array.from(found.values()).sort((a,b)=>a.name.localeCompare(b.name));
+ options.forEach(p=>{if(!places.some(old=>old.url===p.url)){places.push(p);addOption(p,places.length-1)}});
+ msg.textContent=options.length?options.length+' mapped records from '+provider+' available in “Focus on a place”.':'No matching facilities returned in this radius.';
+ btn.textContent='Refresh facilities';drawReferences()
+ }catch(err){msg.textContent='Live map search is unavailable. Use the directory records or open a map search below.'}
+ finally{btn.disabled=false}
+}
+el('lookup').onclick=findFacilities;
+// What-if calculations share the geographic eligibility of the selected input dataset.
+function walkingPaths(data,closed,start){
+ const graph=new Map(data.Nodes.map(n=>[n.ID,[]]));
+ for(const edge of data.Links){
+  if(closed.includes(edge.ID))continue;
+  graph.get(edge.From).push([edge.To,edge.WalkingMinutes]);
+  graph.get(edge.To).push([edge.From,edge.WalkingMinutes]);
+ }
+ const paths=new Map([[start,{minutes:0,via:[start]}]]);
+ const pending=new Set(graph.keys());
+ while(pending.size){
+  let current;
+  for(const id of pending)if(paths.has(id)&&(current===undefined||paths.get(id).minutes<paths.get(current).minutes||(paths.get(id).minutes===paths.get(current).minutes&&id<current)))current=id;
+  if(current===undefined)break;
+  pending.delete(current);
+  const path=paths.get(current);
+  for(const [next,cost] of graph.get(current)){
+   const minutes=path.minutes+cost;
+   if(minutes<(paths.get(next)?.minutes??Infinity))paths.set(next,{minutes,via:path.via.concat(next)});
+  }
+ }
+ return paths;
+}
+function extraFlow(edges,end){
+ while(true){
+  const parent=Array(end+1).fill(-1),queue=[0];parent[0]=0;
+  for(let i=0;i<queue.length&&parent[end]<0;i++){
+   const u=queue[i];for(let v=0;v<=end;v++)if(parent[v]<0&&edges[u][v]>0){parent[v]=u;queue.push(v)}
+  }
+  if(parent[end]<0)return;
+  let count=Infinity;for(let v=end;v;v=parent[v])count=Math.min(count,edges[parent[v]][v]);
+  for(let v=end;v;v=parent[v]){edges[parent[v]][v]-=count;edges[v][parent[v]]+=count}
+ }
+}
+function evaluatePlan(data,baseline,scenario){
+ const sites=data.Sites.map((s,j)=>{
+  if(!s.Available||baseline.Sites[j].Limit==='unavailable or inside planning zone')return {Name:s.Name,Places:0,Limit:'unavailable or inside planning zone'};
+  const limits=[['floor area',Math.floor(s.AreaM2/data.AreaPerPerson)],['water',Math.floor((s.StoredLitres/data.Days+s.DailyLitres)/data.LitresPerPersonDay)],['toilets',s.Toilets*data.PeoplePerToilet]];
+  const places=Math.min(...limits.map(v=>v[1]));return {Name:s.Name,Places:places,Limit:limits.filter(v=>v[1]===places).map(v=>v[0]).join(' + ')};
+ });
+ const clusters=data.Clusters.slice().sort((a,b)=>b.Priority-a.Priority);
+ const first=1+clusters.length,end=first+sites.length;
+ const edges=Array.from({length:end+1},()=>Array(end+1).fill(0));
+ sites.forEach((s,j)=>edges[first+j][end]=s.Places);
+ const paths=clusters.map(c=>walkingPaths(data,scenario.Closed,c.Node));
+ const villages=clusters.map((c,i)=>{
+  const inZone=baseline.Villages.find(v=>v.Name===c.Name).InZone;
+  const demand=inZone?Math.ceil(c.Population*scenario.DemandPercent/100):0;
+  let reachable=false;
+  data.Sites.forEach((s,j)=>{
+   const path=paths[i].get(s.Node);
+   if(sites[j].Limit!=='unavailable or inside planning zone'&&path&&path.minutes<=data.MaxMinutes){reachable=true;edges[i+1][first+j]=demand}
+  });
+  edges[0][i+1]=demand;extraFlow(edges,end);
+  return {Name:c.Name,InZone:inZone,Priority:c.Priority,Demand:demand,NoRoute:reachable?0:demand,Trips:[]};
+ });
+ const r={Scenario:scenario.Name,Sites:sites,Villages:villages,Demand:0,Served:0,Unserved:0,NoRoute:0,CapacityGap:0};
+ villages.forEach((v,i)=>{
+  v.Served=0;data.Sites.forEach((s,j)=>{
+   const people=edges[first+j][i+1];if(!people)return;
+   const path=paths[i].get(s.Node);v.Trips.push({Site:s.Name,People:people,Minutes:path.minutes,Via:path.via});v.Served+=people;
+  });
+  v.Unserved=v.Demand-v.Served;v.CapacityGap=v.Unserved-v.NoRoute;
+  for(const k of ['Demand','Served','Unserved','NoRoute','CapacityGap'])r[k]+=v[k];
+ });return r;
+}
+const originalData=JSON.parse(JSON.stringify(d)),baseResult=results[initial],customIndex=results.length;
+let savedPlan=null;
+function numberField(label,value,max,step=1){
+ const wrapper=document.createElement('label');element('span',wrapper,label);
+ const input=element('input',wrapper);input.type='number';input.required=true;input.min='0';input.max=String(max);input.step=String(step);input.value=String(value);input.defaultValue=String(value);
+ return {wrapper,input};
+}
+const edits=d.Sites.map(site=>{
+ const box=element('fieldset',el('resource-editor'));
+ element('legend',box,placeName(site.Node));
+ const fields={};
+ for(const [key,label,max,step] of [
+  ['DailyLitres','Water supply (L/day)',1e8,'any'],['StoredLitres','Stored water (L)',1e8,'any'],
+  ['AreaM2','Usable area (m²)',1e7,'any'],['Toilets','Working toilets',1e6,1]
+ ]){
+  const field=numberField(label,site[key],max,step);
+  box.appendChild(field.wrapper);
+  fields[key]=field.input;
+ }
+ const label=element('label',box);
+ label.className='available';
+ fields.Available=element('input',label);
+ fields.Available.type='checkbox';
+ fields.Available.disabled=!site.Available;
+ element('span',label,'Site available');
+ return fields;
+});
+const fraction=el('demand-share');
+const linkInputs=d.Links.map(link=>{
+ const label=element('label',el('closures'));
+ label.className='available';
+ const input=element('input',label);
+ input.type='checkbox';
+ input.value=link.ID;
+ element('span',label,routeName(link)+' · '+link.WalkingMinutes+' min');
+ return input;
+});
+function syncInputs(i) {
+ const plan=i===customIndex?savedPlan:originalData;
+ const scenario=d.Scenarios[i];
+ fraction.value=scenario.DemandPercent;
+ el('walk-limit').value=plan.MaxMinutes;
+ el('duration').value=plan.Days;
+ linkInputs.forEach(input=>input.checked=(scenario.Closed||[]).includes(input.value));
+ edits.forEach((fields,j)=>{
+  for(const [key,input] of Object.entries(fields)){
+   if(input.type==='checkbox')input.checked=plan.Sites[j][key];
+   else input.value=plan.Sites[j][key];
+  }
+ });
+ el('rules').textContent=plan.Days+'-day stay · '+plan.MaxMinutes+' min maximum walk · '+plan.AreaPerPerson+' m²/person · '+plan.LitresPerPersonDay+' L/person/day · '+plan.PeoplePerToilet+' people/toilet.';
+ el('plan-status').textContent='Selected scenario: '+scenario.Name;
+ el('download-input').disabled=i!==customIndex;
+}
+function applyCustom(model,percent,closed) {
+ const scenario={Name:'Custom what-if',DemandPercent:percent,Closed:closed};
+ const output=evaluatePlan(model,baseResult,scenario);
+ if(results.length===customIndex)element('option',el('choice'),scenario.Name).value=customIndex;
+ results[customIndex]=output;
+ d.Scenarios[customIndex]=scenario;
+ model.Scenarios=[scenario];
+ savedPlan=model;
+ updateScenario(customIndex);
+ el('plan-status').textContent='Custom plan applied to map and results.';
+ table('comparison',['Scenario','Demand','Served','Unserved','No eligible route','Capacity gap'],results.map(r=>[r.Scenario,r.Demand,r.Served,r.Unserved,r.NoRoute,r.CapacityGap]));
+}
+el('plan-form').onsubmit=e=>{
+ e.preventDefault();
+ if(!el('plan-form').reportValidity())return;
+ const model=structuredClone(originalData);
+ edits.forEach((fields,i)=>{
+  for(const [key,input] of Object.entries(fields))model.Sites[i][key]=input.type==='checkbox'?input.checked:input.valueAsNumber;
+ });
+ model.MaxMinutes=el('walk-limit').valueAsNumber;
+ model.Days=el('duration').valueAsNumber;
+ applyCustom(model,fraction.valueAsNumber,linkInputs.filter(input=>input.checked).map(input=>input.value));
+};
+el('restore-plan').onclick=()=>updateScenario(initial);
+
+function compareResult(i){
+ const r=results[i];const byName=new Map(baseResult.Villages.map(v=>[v.Name,v]));
+ const diff=r.Unserved-baseResult.Unserved;el('difference').textContent=diff===0?'Same total unserved as baseline.':Math.abs(diff)+' '+(diff<0?'fewer':'more')+' people unserved than baseline.';
+ table('delta-table',['Settlement','Baseline unserved','Selected plan','Change'],r.Villages.map(v=>{const n=byName.get(v.Name).Unserved,delta=v.Unserved-n;return [v.Name,n,v.Unserved,delta>0?'+'+delta:delta]}));
+}
+el('download-input').onclick=()=>{if(!savedPlan)return;const url=URL.createObjectURL(new Blob([JSON.stringify(savedPlan,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='ukhimath-what-if.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+updateScenario(initial);
+</script></html>

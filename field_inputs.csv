@@ -1,0 +1,15 @@
+entity,field,unit_or_format,preferred_evidence
+Settlement,Census code and habitation name,text,Official code and documented local name match
+Settlement,Resident population and count date,people and date,Dated register or Census vintage
+Settlement,Exposed residential cluster and entrance,projected XY,Checked coordinates with dated source
+Hazard,Footprint and event date,polygon and date,Georeferenced assessment checked against landmarks
+Shelter,Facility name and gate,projected XY,Dated survey or verified geospatial record
+Shelter,Designation availability and suitability,status and date,Site authority or documented assessment
+Shelter,Usable accommodation space,square metres,Dated measurements excluding unavailable rooms
+Shelter,Opening water stock,litres,Checked usable storage net of shared commitments
+Shelter,Dependable daily replenishment,litres per day,Dated site evidence and disruption assumptions
+Shelter,Functional available toilets,count,Dated site evidence
+Route,Link endpoints and pedestrian access,node IDs and status,Dated map or verified walking survey
+Route,Walking duration,minutes,Timed check or explicitly labeled estimate
+Closure,Link and disruption evidence,ID and date,Documented damage matched to link or hypothetical scenario
+All,Source date uncertainty and recorder,text,Retain evidence for each value
