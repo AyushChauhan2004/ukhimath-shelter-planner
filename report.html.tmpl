@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ukhimath · Shelter planning</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f2ec;color:#1a332e;font:16px/1.5 'Segoe UI',sans-serif}main{max-width:1060px;margin:auto;padding:36px 22px}h1{font:normal clamp(32px,5vw,54px)/1.12 Georgia,serif;margin:0 0 12px}h2{font:normal 25px Georgia,serif}header{border-bottom:1px solid #b5c2b5;padding-bottom:20px}select{font:inherit;padding:8px;max-width:100%}label{display:block;margin:20px 0}.stats,.panels{display:grid;gap:15px;grid-template-columns:repeat(3,1fr)}.panels{grid-template-columns:1fr 1fr}article,section{background:#fff;padding:18px;border:1px solid #d2dbcd;border-radius:6px}strong{font-size:34px;display:block}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:8px 5px;border-bottom:1px solid #ddd}section{margin:16px 0;overflow:auto}svg{width:100%;height:245px;background:#f4f5ee}small{display:block}p{max-width:83ch}a{color:inherit}@media(max-width:700px){.panels{grid-template-columns:1fr}.stats{gap:4px}.stats article{padding:8px}}
+</style><main><header><h1 id="title"></h1><p id="evidence"></p></header>
+<label>Scenario <select id="choice"></select></label><div class="stats" id="stats"></div>
+<div class="panels"><section><h2>Walking network</h2><svg id="map" viewBox="0 0 420 240" role="img" aria-label="Scenario network and planning zone"></svg><small>Shaded polygon · planning zone. Dashed link · simulated closure.</small><small id="crs"></small></section><section><h2>Shelter resources</h2><div id="caps"></div><p id="rules"></p></section></div>
+<section><h2>Demand by settlement</h2><div id="villages"></div></section>
+<section><h2>Assignments and walking times</h2><div id="trips"></div></section>
+<section><h2>Scenario comparison</h2><div id="comparison"></div></section>
+</main><script>
+const report={{.}};
+const d=report.Data, results=report.Results, el=id=>document.getElementById(id);
+function element(tag,parent,value){const n=document.createElement(tag);parent.appendChild(n);if(value!==undefined)n.textContent=value;return n}
+function table(id,cols,rows){const root=el(id);root.replaceChildren();const t=element('table',root),h=element('tr',t);cols.forEach(v=>element('th',h,v));rows.forEach(row=>{const tr=element('tr',t);row.forEach(v=>element('td',tr,v))})}
+function draw(s){
+ const root=el('map');root.replaceChildren();
+ const all=d.Nodes.concat(...d.RedZones);const xs=all.map(p=>p.X),ys=all.map(p=>p.Y),left=Math.min(...xs),top=Math.max(...ys);
+ const scale=Math.min(340/(Math.max(...xs)-left||1),182/(top-Math.min(...ys)||1));const pt=p=>[25+(p.X-left)*scale,25+(top-p.Y)*scale];
+ function shape(tag,attr){const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attr))n.setAttribute(k,v);root.appendChild(n);return n}
+ d.RedZones.forEach(r=>shape('polygon',{points:r.map(p=>pt(p).join(',')).join(' '),fill:'#eed2bd'}));
+ const nodes=new Map(d.Nodes.map(n=>[n.ID,pt(n)]));
+ d.Links.forEach(l=>{const [x1,y1]=nodes.get(l.From),[x2,y2]=nodes.get(l.To),closed=(s.Closed||[]).includes(l.ID);shape('line',{x1,y1,x2,y2,stroke:closed?'#bd422b':'#345b50','stroke-width':3,'stroke-dasharray':closed?'6 4':'none'})});
+ nodes.forEach(([x,y],id)=>{shape('circle',{cx:x,cy:y,r:5,fill:'#153c32'});shape('text',{x:x+7,y:y+4,'font-size':14}).textContent=id})
+}
+function show(i){const r=results[i];const stats=el('stats');stats.replaceChildren();[['Demand',r.Demand],['Assigned',r.Served],['Unserved',r.Unserved]].forEach(([k,v])=>{const a=element('article',stats);element('span',a,k);element('strong',a,v)});
+ table('caps',['Site','Places','Limiting resource'],r.Sites.map(s=>[s.Name,s.Places,s.Limit]));
+ table('villages',['Settlement','In zone','Demand','Served','No eligible route','Capacity gap'],r.Villages.map(v=>[v.Name,v.InZone?'Yes':'No',v.Demand,v.Served,v.NoRoute,v.CapacityGap]));
+ table('trips',['Origin','Site','People','Minutes','Node path'],r.Villages.flatMap(v=>(v.Trips||[]).map(t=>[v.Name,t.Site,t.People,t.Minutes,t.Via.join(' → ')])));
+ draw(d.Scenarios[i])
+}
+el('title').textContent=d.Title;el('evidence').textContent=d.Evidence;el('crs').textContent=d.Coordinates;
+el('rules').textContent=d.Days+'-day stay · '+d.AreaPerPerson+' m²/person · '+d.LitresPerPersonDay+' L/person/day · '+d.PeoplePerToilet+' people/toilet.';
+results.forEach((r,i)=>{element('option',el('choice'),r.Scenario).value=i});
+table('comparison',['Scenario','Demand','Served','Unserved','No eligible route','Capacity gap'],results.map(r=>[r.Scenario,r.Demand,r.Served,r.Unserved,r.NoRoute,r.CapacityGap]));
+const initial=Math.max(0,results.findIndex(r=>r.Scenario==='Baseline'));el('choice').value=initial;el('choice').onchange=e=>show(Number(e.target.value));show(initial)
+</script></html>

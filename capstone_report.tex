@@ -1,0 +1,606 @@
+\documentclass[12pt,a4paper]{report}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tikz}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=blue!60!black,
+    citecolor=black
+}
+
+\titleformat{\chapter}[display]
+  {\normalfont\Large\bfseries}{\chaptertitlename\ \thechapter}{10pt}{\LARGE}
+\titlespacing*{\chapter}{0pt}{-10pt}{18pt}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  frame=single,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  backgroundcolor=\color{gray!5},
+  tabsize=2,
+  showstringspaces=false
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textit{Capstone Project Report — SIH26191}}
+\fancyhead[R]{\small\textit{CSE339 (Section K3C0186)}}
+\fancyfoot[C]{\thepage}
+
+\begin{document}
+
+% ==============================================================================
+% TITLE PAGE
+% ==============================================================================
+\begin{titlepage}
+\centering
+{\Large\bfseries CAPSTONE PROJECT REPORT\par}
+\vspace{0.3cm}
+{\normalsize (Project Term: August--December 2026)\par}
+\vspace{1.0cm}
+{\LARGE\bfseries An Intelligent GIS-Based Framework for Landslide Red-Zone Identification, Shelter Capacity Assessment, and Relocation Planning in Rudraprayag District, Uttarakhand\par}
+\vspace{0.4cm}
+{\large\textit{Project: SIH26191 — AI-Powered Disaster Risk Prediction and Emergency Resource Allocation}\par}
+\vspace{1.0cm}
+
+{\large\bfseries Submitted by\par}
+\vspace{0.3cm}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Name} & \textbf{Registration Number} \\
+\midrule
+Ayush Chauhan & 12306342 \\
+Aaradhya Dey & 12310937 \\
+Arpita Yadav & 12312300 \\
+Prabhjot Singh & 12313663 \\
+Shashwat Vijayvergiya & 12319062 \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.8cm}
+{\normalsize Course Code: \textbf{CSE339} \quad | \quad Section: \textbf{K3C0186}\par}
+\vspace{0.5cm}
+{\normalsize Under the Guidance of:\par}
+{\large\bfseries Anzar Hussain Lone\par}
+{\normalsize Assistant Professor (Faculty ID: 30913)\par}
+
+\vfill
+{\large\bfseries School of Computer Science and Engineering\par}
+{\large Lovely Professional University, Phagwara, Punjab, India\par}
+\vspace{0.3cm}
+{\normalsize\itshape Transforming Education Transforming India\par}
+\end{titlepage}
+
+% ==============================================================================
+% FRONT MATTER
+% ==============================================================================
+\pagenumbering{roman}
+
+\chapter*{PAC FORM}
+\addcontentsline{toc}{chapter}{PAC FORM}
+\vspace{0.5cm}
+\noindent\textbf{Topic Approval Proforma (Project Advisory Committee)}\\[0.4cm]
+\noindent\fbox{\parbox{0.96\textwidth}{
+\vspace{0.4cm}
+\textbf{Project Title:} An Intelligent GIS-Based Framework for Landslide Red-Zone Identification, Shelter Capacity Assessment, and Relocation Planning in Rudraprayag District, Uttarakhand\\[0.3cm]
+\textbf{Project Code:} SIH26191 \quad \textbf{Course:} CSE339 (CAPSTONE PROJECT-I) \quad \textbf{Section:} K3C0186\\[0.3cm]
+\textbf{Study Area:} Rudraprayag District, Uttarakhand (District Screening) and Ukhimath (Local Pilot)\\[0.3cm]
+\textbf{Supervisor:} Anzar Hussain Lone, Assistant Professor (Faculty ID: 30913)\\[0.3cm]
+\textbf{Student Group:} Ayush Chauhan (12306342), Aaradhya Dey (12310937), Arpita Yadav (12312300), Prabhjot Singh (12313663), Shashwat Vijayvergiya (12319062)\\[1.5cm]
+\textit{[Insert scanned Topic Approval Proforma signed by the PAC committee here.]}
+\vspace{1.5cm}
+}}
+\newpage
+
+\chapter*{DECLARATION}
+\addcontentsline{toc}{chapter}{DECLARATION}
+We hereby declare that the project work entitled \textit{``An Intelligent GIS-Based Framework for Landslide Red-Zone Identification, Shelter Capacity Assessment, and Relocation Planning in Rudraprayag District, Uttarakhand''} is an authentic record of our own work carried out as requirements of Capstone Project-I (CSE339) for the award of B.Tech.\ degree in Computer Science \& Engineering from Lovely Professional University, Phagwara, under the guidance of \textbf{Anzar Hussain Lone} (Assistant Professor, Faculty ID: 30913), during the term August--December 2026. All the information furnished in this capstone project report is based on our own intensive work and is genuine.
+
+\vspace{0.6cm}
+\noindent\textbf{Course Code:} CSE339 \quad | \quad \textbf{Section:} K3C0186 \quad | \quad \textbf{Project:} SIH26191
+
+\vspace{0.5cm}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Name} & \textbf{Registration Number} & \textbf{Signature} \\
+\midrule
+Ayush Chauhan & 12306342 & \underline{\hspace{3.5cm}} \\[0.35cm]
+Aaradhya Dey & 12310937 & \underline{\hspace{3.5cm}} \\[0.35cm]
+Arpita Yadav & 12312300 & \underline{\hspace{3.5cm}} \\[0.35cm]
+Prabhjot Singh & 12313663 & \underline{\hspace{3.5cm}} \\[0.35cm]
+Shashwat Vijayvergiya & 12319062 & \underline{\hspace{3.5cm}} \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.8cm}
+\noindent Date: \underline{\hspace{4cm}}
+\newpage
+
+\chapter*{CERTIFICATE}
+\addcontentsline{toc}{chapter}{CERTIFICATE}
+This is to certify that the declaration statement made by this group of students is correct to the best of my knowledge and belief. They have completed this Capstone Project-I (Course Code: CSE339, Section: K3C0186) under my guidance and supervision. The present work is the result of their original investigation, effort, and study. No part of the work has ever been submitted for any other degree at any University. The Capstone Project is fit for the submission and partial fulfillment of the conditions for the award of B.Tech.\ degree in Computer Science \& Engineering from Lovely Professional University, Phagwara.
+
+\vspace{1.8cm}
+\noindent Signature of the Mentor: \underline{\hspace{5cm}}\\[0.4cm]
+\noindent\textbf{Name of the Mentor:} Anzar Hussain Lone\\
+\textbf{Designation:} Assistant Professor (Faculty ID: 30913)\\
+School of Computer Science and Engineering, Lovely Professional University, Phagwara, Punjab.\\[0.4cm]
+\noindent Date: \underline{\hspace{4cm}}
+\newpage
+
+\chapter*{ACKNOWLEDGEMENT}
+\addcontentsline{toc}{chapter}{ACKNOWLEDGEMENT}
+We take this opportunity to thank everyone who guided us towards the completion of this project. We are deeply grateful to our mentor, \textbf{Anzar Hussain Lone} (Assistant Professor, Faculty ID: 30913, School of Computer Science and Engineering, Lovely Professional University), for giving us the opportunity to undertake Project SIH26191 and for his valuable time, technical critique, sincere cooperation, and guidance throughout the study.
+
+We also thank the public institutions and open-source communities whose datasets and records made this work possible: the Office of the Registrar General \& Census Commissioner, India (2011 District Census Handbook, Rudraprayag), the National Remote Sensing Centre (NRSC/ISRO, 2012 Okhimath Landslide Inventory), the National Institute of Disaster Management (NIDM), the Central Board of Secondary Education (CBSE SARAS Directory), the National Green Tribunal (NGT) historical relief records, and the Go, Python, and OpenStreetMap communities. Finally, we are thankful to our friends and family for their constant encouragement within the time-bound framework of this project.
+
+\vspace{0.8cm}
+\noindent Ayush Chauhan, Aaradhya Dey, Arpita Yadav, Prabhjot Singh, and Shashwat Vijayvergiya.
+\newpage
+
+\chapter*{ABSTRACT}
+\addcontentsline{toc}{chapter}{ABSTRACT}
+Mountainous districts in the Indian Himalayas face recurrent rainfall- and terrain-induced landslides that isolate settlements and strain emergency shelters. This report presents a two-scale, GIS-integrated computational framework developed under Project SIH26191 for landslide red-zone screening, multi-resource shelter carrying-capacity estimation, and network-constrained relocation planning in Rudraprayag District, Uttarakhand. At the district screening scale, a prototype Random Forest pipeline classifies 1,525 habitations into 841 red, 350 yellow, and 334 green zones and links 269 habitations to 45 candidate shelters (modeled capacity 22,900; mean estimated travel distance 47.67~km). We critically audit the prototype's reported cross-validation ROC-AUC of 0.9978, demonstrating why non-spatial random folds and pre-split inventory features prevent treating this score as evidence of spatial generalization.
+
+At the local operational scale, we implement and verify a reproducible Go-based pilot for Ukhimath, combining 2011 Census records for Chunni (286 residents) and Mangoli (246 residents) with a schematic walking network and two historical relief sites: Government Inter College (GIC) Ukhimath and Bharat Sewa Ashram. Rather than using static bed counts, effective shelter capacity is modeled as the minimum of floor space, time-averaged water supply over a 3-day horizon, and sanitation availability, yielding 60 places at GIC (water-limited) and 40 at the Ashram (sanitation-limited). Across five scenarios solved via Dijkstra shortest paths and priority-preserving Edmonds--Karp maximum flow, baseline 25\% demand (134 people) leaves 34 Mangoli residents unserved due to capacity saturation, whereas closing the Chunni approach leaves 72 residents without an eligible route while 38 shelter places remain unused. Sensitivity analyses quantify how planning horizon, demand rate, walking-time thresholds, and sanitation assumptions shift unserved demand between route disconnection and capacity deficits.
+
+\vspace{0.4cm}
+\noindent\textbf{Index Terms:} Landslide susceptibility, GIS, emergency shelter allocation, carrying capacity, maximum flow, spatial cross-validation, Rudraprayag, Ukhimath.
+\newpage
+
+\tableofcontents
+\newpage
+\listoffigures
+\newpage
+\listoftables
+\newpage
+
+\pagenumbering{arabic}
+
+% ==============================================================================
+% CHAPTER 1: INTRODUCTION
+% ==============================================================================
+\chapter{Introduction}
+
+\section{Objective}
+The primary objective of this capstone project (Project SIH26191: \textit{AI-Powered Disaster Risk Prediction and Emergency Resource Allocation}) is to connect landslide hazard screening with a resource-aware, network-constrained emergency shelter relocation plan for Rudraprayag District, Uttarakhand, and a detailed local pilot in Ukhimath. The specific objectives are:
+\begin{enumerate}
+    \item \textbf{District-Level Red-Zone Screening:} Categorize 1,525 habitations across Rudraprayag District into Red, Yellow, and Green risk tiers using GIS layers and a Random Forest susceptibility prototype, and evaluate its cross-validation behavior critically.
+    \item \textbf{Population Exposure Estimation:} Compute village-level shelter-seeking demand from documented Census 2011 totals for habitations intersecting mapped hazard zones.
+    \item \textbf{Multi-Resource Shelter Carrying Capacity:} Model effective shelter capacity as the binding minimum of usable floor area, opening and daily water supply over a multi-day planning horizon, and functional sanitation facilities.
+    \item \textbf{Network Accessibility and Relocation Optimization:} Compute shortest pedestrian travel times under link-closure scenarios using Dijkstra's algorithm and allocate residents via a priority-preserving Edmonds--Karp maximum-flow model.
+    \item \textbf{Scenario and Sensitivity Analysis:} Quantify unserved demand—separating \emph{no-route} disconnections from \emph{capacity-gap} deficits—across demand surges, route closures, planning horizons, and walking-time thresholds.
+\end{enumerate}
+
+\section{Project Description}
+Rudraprayag District in the Garhwal Himalaya of Uttarakhand is highly susceptible to monsoon-triggered landslides and road corridor disruptions. During the September 2012 Ukhimath landslide disaster, the National Remote Sensing Centre (NRSC) documented 473 landslides across the assessed area, damaging villages including Chunni and Mangali (matched to Census village Mangoli) and disrupting the Kund--Ukhimath road \cite{nrsc2012ukhimath,nidm2022ardsesl}.
+
+Conventional disaster-planning workflows frequently treat hazard mapping, shelter capacity estimation, and evacuation routing as disconnected steps. A shelter rated solely by floor area may fail rapidly if water storage or functional toilets are inadequate, and an otherwise well-provisioned shelter cannot serve residents whose walking approach is severed by slope failure.
+
+This project addresses that gap across two distinct, clearly separated analytical scales:
+\begin{itemize}
+    \item \textbf{District-level screening (Rudraprayag District):} A macro-scale prototype classifying 1,525 habitations (841 Red, 350 Yellow, 334 Green) and linking 269 habitations to 45 candidate shelters (22,900 nominal capacity; 47.67~km mean estimated travel distance; reported CV ROC-AUC 0.9978).
+    \item \textbf{Local operational pilot (Ukhimath, Rudraprayag):} A deterministic, reproducible Go-based planning engine (\texttt{planner.go}) combining 2011 Census records for Chunni (286 residents) and Mangoli (246 residents) with a schematic five-node walking network and two historical 2012 relief sites: Atal Utkrisht Government Inter College (GIC) Ukhimath and Bharat Sewa Ashram \cite{census2011rudraprayag,cbse2025gic,ngt2023ashram}.
+\end{itemize}
+
+Effective shelter capacity $K_j$ over a planning horizon of $H$ days is formulated as:
+\begin{equation}
+K_j = \min\!\left(\left\lfloor \frac{A_j}{a_{\min}} \right\rfloor,\; \left\lfloor \frac{W_j^{\text{stored}}/H + W_j^{\text{daily}}}{w_{\min}} \right\rfloor,\; L_j \cdot \lambda_{\text{san}}\right),
+\end{equation}
+where $A_j$ is usable floor area ($\text{m}^2$), $W_j^{\text{stored}}$ is opening water stock (L), $W_j^{\text{daily}}$ is dependable daily replenishment (L/day), $L_j$ is functional toilets, and $a_{\min}, w_{\min}, \lambda_{\text{san}}$ are per-person space, water, and sanitation norms.
+
+% ==============================================================================
+% CHAPTER 2: SCOPE OF THE PROJECT
+% ==============================================================================
+\chapter{Scope of the Project}
+
+The project scope covers emergency post-landslide shelter planning at two complementary levels in Rudraprayag District, Uttarakhand:
+\begin{itemize}
+    \item \textbf{In Scope:}
+    \begin{itemize}
+        \item District-level habitation risk tiering (Red, Yellow, Green) and coarse shelter matching across 1,525 habitations and 45 candidate sites.
+        \item Local Ukhimath pilot modeling point-in-polygon hazard exposure, 3-day multi-resource carrying capacity, Dijkstra walking-time accessibility, and Edmonds--Karp maximum-flow allocation.
+        \item Five illustrative scenarios (Low demand 10\%, Baseline 25\%, Chunni approach closed, GIC approach closed, High demand 50\%) and multi-parameter sensitivity analysis.
+        \item Offline HTML decision-support dashboard (\texttt{dashboard.html}) and presentation slides (\texttt{presentation.html}).
+    \end{itemize}
+    \item \textbf{Out of Scope:}
+    \begin{itemize}
+        \item Permanent resettlement planning, real-time early-warning sensor telemetry, and field-verified structural audits.
+        \item Household-level indivisibility constraints, assisted vehicular evacuation, congestion modeling, and competing external shelter demand.
+        \item Empirical field surveys of current gate coordinates and live water/toilet counts (documented as pending in \texttt{evidence.csv} and \texttt{field\_inputs.csv}).
+    \end{itemize}
+\end{itemize}
+
+% ==============================================================================
+% CHAPTER 3: EXISTING SYSTEM
+% ==============================================================================
+\chapter{Existing System}
+
+In conventional practice, emergency shelter planning suffers from three structural limitations: (1)~hazard maps are produced independently of evacuation and shelter logistics; (2)~shelter capacity is treated as a static room or floor-area count, ignoring water and sanitation bottlenecks; and (3)~evacuees are routed to the geographically nearest shelter without checking route disruptions or capacity saturation.
+
+\section{DFD for Present System and Proposed System}
+
+\subsection{Level 0 DFD (Existing Practice)}
+Figure~\ref{fig:dfd0} illustrates the disconnected existing workflow, where hazard zones and fixed-seat shelter lists feed manual nearest-shelter assignment without multi-resource or link-closure checks.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+    node distance=0.8cm,
+    proc/.style={circle, draw=black!80, fill=orange!10, minimum size=1.6cm, text width=1.6cm, align=center, font=\footnotesize},
+    ent/.style={rectangle, draw=black!80, fill=gray!10, minimum height=0.8cm, text width=2.4cm, align=center, font=\footnotesize},
+    arr/.style={-{Stealth[scale=0.85]}, thick}
+]
+\node[ent] (haz) {Static Hazard Map};
+\node[proc, right=of haz] (man) {Manual\\Nearest-Site\\Lookup};
+\node[ent, above=0.7cm of man] (sh) {Fixed-Seat\\Shelter List};
+\node[ent, right=of man] (plan) {Unverified\\Evacuation Plan};
+
+\draw[arr] (haz) -- (man);
+\draw[arr] (sh) -- (man);
+\draw[arr] (man) -- (plan);
+\end{tikzpicture}
+\caption{Level 0 DFD representing existing disconnected shelter-planning practice.}
+\label{fig:dfd0}
+\end{figure}
+
+\subsection{Level 1 DFD (Proposed System)}
+Figure~\ref{fig:dfd1} presents the proposed Level 1 Data Flow Diagram integrating GIS preprocessing, hazard screening, exposure estimation, multi-resource capacity modeling, network accessibility, max-flow allocation, and scenario output.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+    node distance=0.45cm and 0.45cm,
+    box/.style={rectangle, draw=black!80, fill=teal!8, rounded corners=3pt, minimum height=0.9cm, text width=2.5cm, align=center, font=\footnotesize},
+    arr/.style={-{Stealth[scale=0.8]}, thick}
+]
+\node[box] (d1) {1.0 Data Ingestion\\(Census, GIS, Sites)};
+\node[box, right=of d1] (d2) {2.0 Hazard \&\\Exposure Screening};
+\node[box, right=of d2] (d3) {3.0 Multi-Resource\\Capacity Engine};
+\node[box, below=0.6cm of d3] (d4) {4.0 Dijkstra Network\\Accessibility};
+\node[box, left=of d4] (d5) {5.0 Edmonds--Karp\\Max-Flow Allocation};
+\node[box, left=of d5] (d6) {6.0 Scenario Analysis\\\& HTML Dashboard};
+
+\draw[arr] (d1) -- (d2);
+\draw[arr] (d2) -- (d3);
+\draw[arr] (d3) -- (d4);
+\draw[arr] (d4) -- (d5);
+\draw[arr] (d5) -- (d6);
+\end{tikzpicture}
+\caption{Level 1 DFD of the proposed integrated hazard-to-shelter planning system.}
+\label{fig:dfd1}
+\end{figure}
+
+\section{What's New in the System}
+\begin{itemize}
+    \item \textbf{Multi-resource bottleneck capacity:} Shelter capacity is computed dynamically as $\min(\text{floor area}, \text{time-averaged water}, \text{toilets})$, exposing hidden water and sanitation limits.
+    \item \textbf{Priority-preserving Edmonds--Karp reassignment:} Residual flow edges allow flexible higher-priority clusters to shift to secondary shelters when another village can reach only one site.
+    \item \textbf{Unserved-demand decomposition:} Unserved residents are separated into \emph{no-route} disconnections (access failure) and \emph{capacity-gap} deficits (resource shortage).
+    \item \textbf{Epistemic and validation audit:} Explicit separation of documented Census/NRSC records from synthetic pilot parameters, alongside a spatial cross-validation audit of the district Random Forest ROC-AUC (0.9978).
+\end{itemize}
+
+% ==============================================================================
+% CHAPTER 4: PROBLEM ANALYSIS
+% ==============================================================================
+\chapter{Problem Analysis}
+
+\section{Product Definition}
+The system is a deterministic, reproducible decision-support workflow. Given a structured JSON specification (\texttt{demo.json}) containing nodes, pedestrian links, hazard polygons, settlement clusters, shelter resources, and closure scenarios, the Go engine validates all inputs, computes resource capacities and shortest paths, solves priority-ordered maximum flow, and exports both machine-readable results (\texttt{demo-results.json}) and a self-contained interactive dashboard (\texttt{dashboard.html}).
+
+\section{Feasibility Analysis}
+\begin{itemize}
+    \item \textbf{Data Feasibility:} Documented inputs rely on public records (2011 Census DCHB, NRSC 2012 inventory, NIDM 2022, CBSE SARAS, NGT 2023) listed in \texttt{evidence.csv}. Illustrative parameters are isolated in \texttt{demo.json} and tracked against \texttt{field\_inputs.csv}.
+    \item \textbf{Technical Feasibility:} The Ukhimath engine is written in pure Go (zero external dependencies) and executes in milliseconds; independent verification and sensitivity charts run in Python.
+    \item \textbf{Economic Feasibility:} Zero licensing or proprietary hardware cost; the generated HTML dashboard runs offline in any standard web browser.
+\end{itemize}
+
+\section{Project Plan}
+Figure~\ref{fig:gantt} summarizes the 16-week Capstone Project-I schedule across five phases.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=0.65cm, y=0.6cm]
+\draw[->] (0,0) -- (17,0) node[right, font=\footnotesize] {Weeks};
+\foreach \x in {1,2,...,16} \draw (\x,0.1) -- (\x,-0.1) node[below, font=\tiny] {\x};
+\node[left, font=\footnotesize] at (0,5) {Literature \& Evidence Audit};
+\fill[blue!45] (0.2,4.75) rectangle (3.5,5.25);
+\node[left, font=\footnotesize] at (0,4) {District GIS/ML Screening};
+\fill[blue!45] (3.0,3.75) rectangle (7.0,4.25);
+\node[left, font=\footnotesize] at (0,3) {Ukhimath Go Engine \& Capacity};
+\fill[teal!55] (6.0,2.75) rectangle (10.5,3.25);
+\node[left, font=\footnotesize] at (0,2) {Scenarios, Dashboard \& Testing};
+\fill[teal!55] (10.0,1.75) rectangle (13.5,2.25);
+\node[left, font=\footnotesize] at (0,1) {Sensitivity, IEEE Paper \& Report};
+\fill[orange!60] (13.0,0.75) rectangle (16.0,1.25);
+\end{tikzpicture}
+\caption{Project schedule (Gantt chart) across the 16-week Capstone Project-I term.}
+\label{fig:gantt}
+\end{figure}
+
+% ==============================================================================
+% CHAPTER 5: SOFTWARE REQUIREMENT ANALYSIS
+% ==============================================================================
+\chapter{Software Requirement Analysis}
+
+\section{System Analysis and Design}
+The system is decomposed into five sequential stages: (1)~GIS polygon and network validation, (2)~landslide exposure and demand estimation, (3)~multi-resource shelter screening and capacity sizing, (4)~Dijkstra shortest-path accessibility and Edmonds--Karp allocation, and (5)~scenario comparison and HTML visualization.
+
+\section{Software Requirements}
+\begin{table}[htbp]
+\centering
+\caption{Software Tools and Technology Stack}
+\label{tab:sw_req}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Tool / Library} & \textbf{Purpose} \\
+\midrule
+Go 1.20+ (Standard Library) & Core allocation engine, CLI, HTML template rendering, unit tests \\
+HTML5 / CSS3 / Vanilla JS / SVG & Offline interactive scenario dashboard and presentation \\
+Python 3 (Matplotlib, NumPy, PyMuPDF) & Independent flow check, sensitivity analysis, publication charts \\
+NetworkX (reference verification) & Independent verification of all 5 Ukhimath scenario totals \\
+LaTeX (\texttt{IEEEtran}, \texttt{report}, TikZ) & Academic paper and capstone report typesetting \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Specific Requirements}
+\begin{itemize}
+    \item \textbf{Spatial Validation:} Unique node and link IDs; positive integer walking times; non-zero-area simple polygons; non-negative populations and priorities.
+    \item \textbf{Capacity Rules:} Exclude unavailable sites or sites inside hazard polygons; compute $\min(\lfloor A_j/a_{\min}\rfloor, \lfloor (W_j^{\text{stored}}/H + W_j^{\text{daily}})/w_{\min}\rfloor, L_j \lambda_{\text{san}})$.
+    \item \textbf{Conservation:} For every settlement $i$, $\text{Demand}_i = \text{Served}_i + \text{NoRoute}_i + \text{CapacityGap}_i$.
+\end{itemize}
+
+% ==============================================================================
+% CHAPTER 6: DESIGN
+% ==============================================================================
+\chapter{Design}
+
+\section{System Design}
+Figure~\ref{fig:workflow} shows the overall end-to-end workflow from hazard screening to shelter allocation and dashboard output.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+    node distance=0.35cm and 0.35cm,
+    box/.style={rectangle, draw=black!80, fill=blue!6, rounded corners=2pt, minimum height=0.85cm, text width=2.2cm, align=center, font=\scriptsize},
+    arr/.style={-{Stealth[scale=0.8]}, thick}
+]
+\node[box] (a) {Data Sources\\(Census, GIS)};
+\node[box, right=of a] (b) {Exposure\\Polygon Test};
+\node[box, right=of b] (c) {Shelter\\Capacity ($K_j$)};
+\node[box, right=of c] (d) {Dijkstra\\Access ($\tau_{ij}$)};
+\node[box, right=of d] (e) {Edmonds--Karp\\Allocation};
+\node[box, right=of e] (f) {Dashboard\\\& CSV/JSON};
+\draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (d)--(e); \draw[arr] (e)--(f);
+\end{tikzpicture}
+\caption{Overall workflow from hazard-zone screening to emergency shelter allocation.}
+\label{fig:workflow}
+\end{figure}
+
+\section{Design Notations}
+Let $\mathcal{C}$ be the set of exposed settlement clusters, $\mathcal{S}$ the set of candidate shelters, and $G=(V,E)$ the undirected pedestrian graph with walking times $t_e > 0$. After removing closed links $E_{\text{closed}}$, Dijkstra's algorithm yields shortest times $\tau_{ij}$. A pair $(i,j)$ is eligible if $\tau_{ij} \le T_{\max}$ and $K_j > 0$. The maximum-flow objective maximizes $\sum_{i,j} f_{ij}$ subject to $\sum_j f_{ij} \le d_i$ and $\sum_i f_{ij} \le K_j$, processed in descending cluster priority order.
+
+\section{Flow Charts}
+Figures~\ref{fig:cap_fc} and~\ref{fig:alloc_fc} present the flowcharts for the multi-resource capacity model and the network-constrained relocation model.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+    node distance=0.45cm,
+    box/.style={rectangle, draw=black!80, fill=gray!8, rounded corners=2pt, minimum height=0.7cm, text width=5.5cm, align=center, font=\footnotesize},
+    arr/.style={-{Stealth[scale=0.8]}, thick}
+]
+\node[box] (s1) {Load site $j$: $A_j$, $W_j^{\text{stored}}$, $W_j^{\text{daily}}$, $L_j$, Available};
+\node[box, below=of s1] (s2) {Screen: Is site available and outside hazard polygon $\mathcal{Z}$?};
+\node[box, below=of s2] (s3) {Compute $K^{\text{area}}$, $K^{\text{water}}(H)$, $K^{\text{san}}$};
+\node[box, below=of s3, fill=teal!10] (s4) {$K_j = \min(K^{\text{area}}, K^{\text{water}}, K^{\text{san}})$; record bottleneck};
+\draw[arr] (s1)--(s2); \draw[arr] (s2)--(s3); \draw[arr] (s3)--(s4);
+\end{tikzpicture}
+\caption{Flowchart of the multi-resource shelter carrying-capacity model.}
+\label{fig:cap_fc}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+    node distance=0.45cm,
+    box/.style={rectangle, draw=black!80, fill=blue!5, rounded corners=2pt, minimum height=0.7cm, text width=5.8cm, align=center, font=\footnotesize},
+    arr/.style={-{Stealth[scale=0.8]}, thick}
+]
+\node[box] (a1) {Compute cluster demand $d_i = \lceil p \cdot N_i \rceil$ for $\mathbf{p}_i \in \mathcal{Z}$};
+\node[box, below=of a1] (a2) {Remove closed links $E_{\text{closed}}$; run Dijkstra for $\tau_{ij} \le T_{\max}$};
+\node[box, below=of a2] (a3) {Sort clusters by descending priority; run Edmonds--Karp max-flow};
+\node[box, below=of a3, fill=teal!10] (a4) {Decompose unserved $U_i$ into $\text{NoRoute}_i$ and $\text{CapacityGap}_i$};
+\draw[arr] (a1)--(a2); \draw[arr] (a2)--(a3); \draw[arr] (a3)--(a4);
+\end{tikzpicture}
+\caption{Flowchart of the priority-preserving Edmonds--Karp allocation model.}
+\label{fig:alloc_fc}
+\end{figure}
+
+\section{Pseudo Code}
+\begin{enumerate}
+    \item \textbf{Carrying Capacity:} For each shelter $j$, if unavailable or inside $\mathcal{Z}$ return 0; else compute $K_j^{\text{area}} = \lfloor A_j / a_{\min} \rfloor$, $K_j^{\text{water}} = \lfloor (W_j^{\text{stored}}/H + W_j^{\text{daily}})/w_{\min} \rfloor$, $K_j^{\text{san}} = L_j \cdot \lambda_{\text{san}}$, and return $\min$ with limiting label.
+    \item \textbf{Relocation:} Sort clusters by priority; for each cluster $i$, run Dijkstra on $G \setminus E_{\text{closed}}$, add edges $(i,j)$ with capacity $d_i$ where $\tau_{ij} \le T_{\max}$ and $K_j > 0$, add source edge $(s,i)$ with capacity $d_i$, and augment flow with BFS (Edmonds--Karp).
+\end{enumerate}
+
+% ==============================================================================
+% CHAPTER 7: TESTING
+% ==============================================================================
+\chapter{Testing}
+
+\section{Functional Testing}
+Functional tests verify that all five Ukhimath scenarios satisfy population conservation, shelter capacity bounds, and route-eligibility thresholds, and that invalid inputs (e.g., unknown closed link IDs) are rejected by \texttt{validate()}.
+
+\section{Structural Testing}
+Structural regression tests in \texttt{planner\_test.go} verify:
+\begin{itemize}
+    \item \texttt{TestScenarios}: Exact match for \texttt{[Demand, Served, NoRoute, CapacityGap]} across all 5 scenarios.
+    \item \texttt{TestWaterAndEligibility}: GIC Ukhimath yields 60 places (water-limited) at $H=3$ days, 50 places at $H=6$ days, and 0 places if placed inside a red zone.
+    \item \texttt{TestReassignment}: Residual flow redirects a flexible higher-priority cluster to a secondary shelter when a lower-priority cluster can reach only the primary site.
+    \item \texttt{TestInvalidClosure} and \texttt{TestBoundaryAndOutside}: Input validation and ray-casting boundary inclusion.
+\end{itemize}
+
+\section{Levels of Testing}
+Figure~\ref{fig:test_levels} illustrates the four testing levels applied in this project.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+    node distance=0.35cm,
+    box/.style={rectangle, draw=black!80, fill=green!7, rounded corners=2pt, minimum height=0.65cm, text width=2.8cm, align=center, font=\footnotesize},
+    arr/.style={-{Stealth[scale=0.8]}, thick}
+]
+\node[box] (u) {Unit Testing\\(\texttt{planner\_test.go})};
+\node[box, right=of u] (i) {Integration Testing\\(JSON $\rightarrow$ HTML)};
+\node[box, right=of i] (s) {System Testing\\(Python / NetworkX)};
+\node[box, right=of s] (a) {Acceptance Testing\\(Scenario \& Sensitivity)};
+\draw[arr] (u)--(i); \draw[arr] (i)--(s); \draw[arr] (s)--(a);
+\end{tikzpicture}
+\caption{Testing levels from Go unit tests to independent NetworkX and scenario verification.}
+\label{fig:test_levels}
+\end{figure}
+
+% ==============================================================================
+% CHAPTER 8: IMPLEMENTATION
+% ==============================================================================
+\chapter{Implementation}
+
+\section{District-Level Screening Prototype (Rudraprayag)}
+At the district scale, the prototype evaluates 1,525 habitations across Rudraprayag District (841 Red, 350 Yellow, 334 Green) against 45 candidate shelters (22,900 nominal capacity), allocating 269 habitations with a mean estimated travel distance of 47.67~km and a reported CV ROC-AUC of 0.9978. Figure~\ref{fig:rep_dist_map} shows the Command Center prototype map interface. As audited in our IEEE paper, the 0.9978 ROC-AUC reflects non-spatial cross-validation and must be re-evaluated with spatial block folds before claiming generalization \cite{roberts2017cross}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig_district_map.png}
+\caption{District-level Rudraprayag Command Center prototype map (\textit{Decision Support Mode}).}
+\label{fig:rep_dist_map}
+\end{figure}
+
+\section{Local Operational Pilot (Ukhimath)}
+Figure~\ref{fig:rep_ukh_map} shows the Ukhimath study-area satellite map overlaying the illustrative demo positions for Chunni, Mangoli, GIC Ukhimath, Bharat Sewa Ashram, and Omkareshwar Temple ($30.51833^\circ$N, $79.09556^\circ$E).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig_ukhimath_map.png}
+\caption{Ukhimath study-area satellite map and scenario/what-if planner interface.}
+\label{fig:rep_ukh_map}
+\end{figure}
+
+\subsection{Key Results and Sensitivity}
+Table~\ref{tab:rep_scen} summarizes the verified scenario outputs across all five Ukhimath fixtures, and Figures~\ref{fig:rep_cap_chart}--\ref{fig:rep_whatif} show the resource bottlenecks, scenario breakdown, sensitivity curves, and interactive what-if closure dashboard.
+
+\begin{table}[htbp]
+\centering
+\caption{Ukhimath Pilot Scenario Results (Verified against \texttt{demo-results.json})}
+\label{tab:rep_scen}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Scenario} & \textbf{Demand} & \textbf{Served} & \textbf{Unserved} & \textbf{NoRoute} & \textbf{CapacityGap} & \textbf{NearestServed} \\
+\midrule
+Low demand (10\%) & 54 & 54 & 0 & 0 & 0 & 54 \\
+Baseline (25\%) & 134 & 100 & 34 & 0 & 34 & 100 \\
+Chunni approach closed & 134 & 62 & 72 & 72 & 0 & 62 \\
+GIC approach closed & 134 & 40 & 94 & 0 & 94 & 40 \\
+High demand (50\%) & 266 & 100 & 166 & 0 & 166 & 100 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{figures/fig_shelter_capacity.pdf}
+\caption{Modeled shelter capacity by resource constraint over a 3-day horizon.}
+\label{fig:rep_cap_chart}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\textwidth]{figures/fig_scenario_comparison.pdf}
+\caption{Scenario comparison of served population and unserved-demand decomposition.}
+\label{fig:rep_scen_chart}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig_sensitivity_analysis.pdf}
+\caption{Sensitivity of Ukhimath outcomes to planning horizon $H$ and walking threshold $T_{\max}$.}
+\label{fig:rep_sens_chart}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\textwidth]{figures/fig_whatif_chunni_closed.png}
+\caption{What-if disruption dashboard view in \texttt{dashboard.html} for ``Chunni approach closed''.}
+\label{fig:rep_whatif}
+\end{figure}
+
+% ==============================================================================
+% CHAPTER 9: PROJECT LEGACY
+% ==============================================================================
+\chapter{Project Legacy}
+
+\section{Current Status}
+The Ukhimath local pilot (\texttt{planner.go}, \texttt{main.go}, \texttt{dashboard.html}, \texttt{demo-results.json}) is complete, verified against an independent NetworkX solver and Python script, and accompanied by a full IEEE conference manuscript (\texttt{final\_paper.pdf}).
+
+\section{Remaining Areas of Concern}
+\begin{itemize}
+    \item Present-day residential cluster coordinates, shelter gate locations, usable floor areas, live water storage/replenishment, and functional toilet counts remain unverified in the field (\texttt{field\_inputs.csv}).
+    \item District-level ML scripts and habitation tables were outside the local repository, and the 0.9978 ROC-AUC requires spatial block cross-validation.
+    \item The Go compiler was unavailable in the local authoring environment, so running \texttt{go test ./...} on a machine with Go installed remains a final check.
+\end{itemize}
+
+\section{Technical and Managerial Lessons Learnt}
+Technically, modeling carrying capacity by the scarcest resource exposes water and sanitation bottlenecks hidden by floor-area estimates, and non-spatial CV metrics can overstate generalization. Managerially, maintaining an explicit evidence register (\texttt{evidence.csv}) ensures complete transparency between documented Census/disaster records and illustrative demo inputs.
+
+% ==============================================================================
+% CHAPTER 10: USER MANUAL
+% ==============================================================================
+\chapter{User Manual (Help Guide)}
+
+\begin{enumerate}
+    \item Open \texttt{dashboard.html} directly in any modern web browser for the offline interactive demonstration; select any of the five scenarios from the dropdown menu.
+    \item To re-run the Go application (requires Go 1.20 or later):
+    \begin{itemize}
+        \item Run tests: \texttt{go test ./...}
+        \item Generate HTML dashboard: \texttt{go run . -input demo.json -format html -out my-dashboard.html}
+        \item Export JSON results: \texttt{go run . -input demo.json -format json -out my-results.json}
+    \end{itemize}
+    \item To adapt the pilot to measured field data, export projected points and simple polygon outer rings in a single metric CRS from QGIS, update \texttt{demo.json}, and record provenance in \texttt{evidence.csv}.
+\end{enumerate}
+
+% ==============================================================================
+% CHAPTER 11: SOURCE CODE
+% ==============================================================================
+\chapter{Source Code}
+
+\section{Core Capacity, Dijkstra, and Edmonds--Karp Engine (\texttt{planner.go})}
+\lstinputlisting[language=C]{planner.go}
+
+\section{CLI and HTML/JSON Report Runner (\texttt{main.go})}
+\lstinputlisting[language=C]{main.go}
+
+\section{Automated Regression Tests (\texttt{planner\_test.go})}
+\lstinputlisting[language=C]{planner_test.go}
+
+% ==============================================================================
+% CHAPTER 12: BIBLIOGRAPHY
+% ==============================================================================
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

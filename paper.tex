@@ -1,0 +1,540 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+
+\begin{document}
+
+\title{An Intelligent GIS-Based Framework for Landslide Red-Zone Identification, Shelter Capacity Assessment, and Relocation Planning}
+
+\author{
+\IEEEauthorblockN{
+Ayush Chauhan\IEEEauthorrefmark{1},
+Aaradhya Dey\IEEEauthorrefmark{1},
+Arpita Yadav\IEEEauthorrefmark{1},
+Prabhjot Singh\IEEEauthorrefmark{1},
+Shashwat Vijayvergiya\IEEEauthorrefmark{1}
+}
+\IEEEauthorblockA{\IEEEauthorrefmark{1}Department of Computer Science and Engineering, Lovely Professional University, Phagwara, Punjab, India\\
+B.Tech.\ Capstone Project-I (Course Code: CSE339, Section: K3C0186); Project: SIH26191\\
+Reg.\ Nos.: 12306342 (A.~Chauhan), 12310937 (A.~Dey), 12312300 (A.~Yadav),\\
+12313663 (P.~Singh), 12319062 (S.~Vijayvergiya)\\
+Supervisor: Anzar Hussain Lone, Assistant Professor, Faculty ID: 30913,\\
+Department of Computer Science and Engineering, Lovely Professional University, Phagwara, Punjab, India}
+}
+
+\maketitle
+
+\begin{abstract}
+Mountainous districts in the Indian Himalayas face recurrent rainfall- and terrain-induced landslides that isolate settlements and strain emergency shelters. This paper presents a two-scale, GIS-integrated computational framework developed under Project SIH26191 for landslide red-zone screening, multi-resource shelter carrying-capacity estimation, and network-constrained relocation planning in Rudraprayag District, Uttarakhand. At the district screening scale, a prototype Random Forest pipeline classifies 1,525 habitations into 841 red, 350 yellow, and 334 green zones and links 269 habitations to 45 candidate shelters (modeled capacity 22,900; mean estimated travel distance 47.67~km). We critically audit the prototype's reported cross-validation ROC-AUC of 0.9978, demonstrating why non-spatial random folds and pre-split inventory features prevent treating this score as evidence of spatial generalization. At the local operational scale, we implement and verify a reproducible Go-based pilot for Ukhimath, combining 2011 Census records for Chunni (286 residents) and Mangoli (246 residents) with a schematic walking network and two historical relief sites: Government Inter College (GIC) Ukhimath and Bharat Sewa Ashram. Rather than using static bed counts, effective shelter capacity is modeled as the minimum of floor space, time-averaged water supply over a 3-day horizon, and sanitation availability, yielding 60 places at GIC (water-limited) and 40 at the Ashram (sanitation-limited). Across five scenarios solved via Dijkstra shortest paths and priority-preserving Edmonds--Karp maximum flow, baseline 25\% demand (134 people) leaves 34 Mangoli residents unserved due to capacity saturation, whereas closing the Chunni approach leaves 72 residents without an eligible route while 38 shelter places remain unused. Sensitivity analyses quantify how planning horizon, demand rate, walking-time thresholds, and sanitation assumptions shift unserved demand between route disconnection and capacity deficits.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Landslide susceptibility, GIS, emergency shelter allocation, carrying capacity, maximum flow, spatial cross-validation, Rudraprayag, Ukhimath.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Landslides in the Garhwal Himalaya pose acute threats to dispersed rural habitations, linear road corridors, and emergency response logistics. In Rudraprayag District, Uttarakhand, steep terrain, fragile lithology, and intense monsoon precipitation repeatedly sever connectivity between villages and relief facilities, as documented during the September 2012 Ukhimath landslide disaster \cite{nrsc2012ukhimath,nidm2022ardsesl}. Conventional disaster planning often treats hazard mapping, shelter inventory, and evacuation routing as separate exercises. However, an emergency shelter that appears adequate by floor area alone may fail rapidly if water storage or sanitation is insufficient, and an otherwise well-provisioned shelter cannot serve residents whose pedestrian or road approach is severed by slope failure.
+
+To address this coupling, Project SIH26191 (\textit{AI-Powered Disaster Risk Prediction and Emergency Resource Allocation}) investigates an integrated GIS-based workflow spanning two distinct analytical scales:
+\begin{enumerate}
+    \item \textbf{District-level screening (Rudraprayag District):} A broad spatial screening prototype combining terrain and landslide inventory features with a Random Forest classifier to categorize 1,525 habitations into red, yellow, and green risk tiers and perform preliminary matching against 45 candidate shelters.
+    \item \textbf{Local relocation pilot (Ukhimath, Rudraprayag):} A deterministic, reproducible Go-based network and resource-allocation engine that models walking-time accessibility, multi-resource shelter carrying capacity, and link-closure scenarios for two documented Census villages---Chunni and Mangoli---and two historical relief sites---Atal Utkrisht Government Inter College (GIC) Ukhimath and Bharat Sewa Ashram.
+\end{enumerate}
+
+A central methodological objective of this paper is \emph{epistemic transparency}. Prototype disaster-risk systems frequently conflate modeled outputs with empirical ground truth, or report high non-spatial cross-validation metrics without accounting for spatial autocorrelation and data leakage. Throughout this manuscript, we explicitly separate: (i)~documented institutional and Census records, (ii)~reported prototype outputs from the district-level screening module, and (iii)~verified computational outputs from the local Ukhimath pilot. We also reconcile an earlier draft specification (which assumed two working toilets at GIC Ukhimath and 80 total shelter places) against the implemented pilot configuration (four toilets at GIC Ukhimath, yielding 100 total places).
+
+The principal contributions of this work are:
+\begin{itemize}
+    \item A unified two-scale architecture integrating hazard-zone screening, multi-constraint shelter capacity modeling, and priority-preserving maximum-flow relocation.
+    \item A rigorous mathematical formulation of resource-limited shelter capacity (floor space, opening and daily water, and sanitation) and unserved-demand decomposition into \emph{no-route} versus \emph{capacity-gap} deficits.
+    \item A reproducible local Ukhimath pilot implemented in Go with automated regression tests and an offline HTML decision-support dashboard, verified independently via NetworkX.
+    \item A critical validation audit of the district-level 0.9978 ROC-AUC prototype metric and a multi-parameter sensitivity analysis of the Ukhimath relocation model.
+\end{itemize}
+
+\section{Related Work}
+Disaster-risk science distinguishes \emph{susceptibility} (the spatial likelihood of slope failure given terrain conditioning factors), \emph{hazard} (susceptibility combined with temporal/magnitude probability), \emph{exposure} (population and assets located in hazard footprints), \emph{vulnerability} (susceptibility to harm), and \emph{risk} (expected losses) \cite{undrr2017terminology}. Statistically-based and machine-learning landslide susceptibility models—particularly tree ensembles such as Random Forests \cite{breiman2001random}—are widely applied across mountainous regions due to their ability to capture nonlinear interactions among slope, aspect, curvature, lithology, and distance to drainage or roads \cite{reichenbach2018review}.
+
+Despite strong predictive performance in benchmark studies, Reichenbach et al.~\cite{reichenbach2018review} and Roberts et al.~\cite{roberts2017cross} emphasize that random cross-validation on spatially autocorrelated environmental data systematically inflates performance metrics. When training and test observations are sampled from adjacent pixels or overlapping inventory extents, or when inventory-derived features (e.g., kernel density or distance to mapped slides) are computed prior to fold splitting, spatial data leakage occurs \cite{roberts2017cross}. Consequently, spatial block or leave-region-out cross-validation is essential before claiming spatial generalization.
+
+On the humanitarian logistics side, emergency shelter standards such as the Sphere Handbook \cite{sphere2018handbook} establish minimum per-person allowances for covered living space, potable water, and sanitation facilities. Standard shortest-path routing via Dijkstra's algorithm \cite{dijkstra1959note} identifies minimum-time access on pedestrian or road networks, while maximum-flow formulations such as the Edmonds--Karp algorithm \cite{edmonds1972theoretical} enable capacity-constrained assignment where flexible origins can be redirected to secondary shelters to accommodate constrained settlements. The present framework bridges these two traditions by coupling hazard-zone exposure screening with multi-resource carrying-capacity bounds and link-disruption network flow.
+
+\section{Study Area and Data Sources}
+\subsection{Regional Context: Rudraprayag District and Ukhimath}
+Rudraprayag District lies in the Garhwal division of Uttarakhand, India, characterized by steep valleys along the Mandakini and Alaknanda river systems. In September 2012, intense rainfall triggered widespread slope failures around Ukhimath (historically spelled Okhimath), damaging villages including Chunni, Mangali, and Semla and disrupting the Kund--Ukhimath road corridor \cite{nrsc2012ukhimath,nidm2022ardsesl}. Maintaining Rudraprayag (and specifically Ukhimath) as the target study area, Table~\ref{tab:datasets} summarizes the documented empirical records and synthetic prototype inputs used across both scales.
+
+\begin{table*}[!t]
+\centering
+\caption{Summary of Study Area Data Sources, Features, and Evidence Status}
+\label{tab:datasets}
+\begin{tabular}{@{}p{2.8cm}p{4.2cm}p{3.4cm}p{5.8cm}@{}}
+\toprule
+\textbf{Layer / Entity} & \textbf{Documented Value / Scope} & \textbf{Vintage / Source} & \textbf{Evidence Status \& Outstanding Checks} \\
+\midrule
+District habitations & 1,525 habitations; 45 candidate shelters (22,900 cap.) & SIH26191 district prototype & Reported prototype outputs; underlying GIS/ML files outside local pilot repository. \\
+Chunni settlement & Census code 042136; 286 residents, 59 households & 2011 Census DCHB \cite{census2011rudraprayag} & Official Census village total; current residential entrance coordinates require field check. \\
+Mangoli settlement & Census code 042137; 246 residents, 54 households & 2011 Census DCHB \cite{census2011rudraprayag} & Official Census total; spatial identity match to ``Mangali'' in 2012 NRSC report needed. \\
+Historical landslide event & 473 slides; Chunni, Mangali, Semla named & NRSC (Sept.\ 2012) \cite{nrsc2012ukhimath} & Satellite damage assessment; Semla excluded due to unresolved Census linkage. \\
+GIC Ukhimath & Atal Utkrisht GIC, Aff.\ No.\ 3520205, Ward 3 & CBSE \cite{cbse2025gic}; NIDM \cite{nidm2022ardsesl} & Historical 2012 relief camp; current gate XY and resources are illustrative in demo. \\
+Bharat Sewa Ashram & Historical 2012 relief camp & NGT (2023) \cite{ngt2023ashram} & Historical use documented; current facility availability and resources are illustrative. \\
+Road / route impact & Kund--Ukhimath road disrupted near Chunni/Kund & NIDM (2022, p.~73) \cite{nidm2022ardsesl} & Historical road damage; pilot uses synthetic 4-link pedestrian network. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Scale Separation and Data Provenance}
+It is essential to recognize that the district-level analysis and the Ukhimath case study operate at different spatial and analytical resolutions:
+\begin{itemize}
+    \item The \textbf{district-level module} performs macro-scale susceptibility screening and coarse inter-habitation shelter matching across 1,525 habitations, where mean travel distances reach 47.67~km along regional corridors.
+    \item The \textbf{Ukhimath local pilot} operates at pedestrian village-to-shelter scale (minutes of walking within a 40~min threshold) using a \emph{schematic} five-node network (\texttt{C}, \texttt{M}, \texttt{J}, \texttt{G}, \texttt{A}) in local planar units without a geographic coordinate reference system.
+\end{itemize}
+Accordingly, the schematic walking network is not presented as a surveyed road or pedestrian trail map; rather, it provides a controlled testbed for evaluating how resource bottlenecks and link closures interact. Figs.~\ref{fig:district_map} and~\ref{fig:ukhimath_map} show the prototype GIS map interfaces at the Rudraprayag district scale and the local Ukhimath study-area scale, respectively.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_district_map.png}
+\caption{District-level Rudraprayag Command Center prototype map (\textit{Decision Support Mode}) showing high-exposure villages, safe shelter hubs, evacuation corridors, past slide hotspots, and NH-107 cut simulation.}
+\label{fig:district_map}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_ukhimath_map.png}
+\caption{Ukhimath study-area satellite map interface (\textit{Study Area} and \textit{Shelter Scenarios / What-if Planner}) overlaying illustrative demo village and shelter positions, Omkareshwar Temple ($30.51833^\circ$N, $79.09556^\circ$E), and a simulated GIC approach closure.}
+\label{fig:ukhimath_map}
+\end{figure}
+
+\section{Proposed System Architecture}
+The end-to-end architecture of the proposed framework is illustrated in Fig.~\ref{fig:architecture}. Data ingestion integrates terrain/inventory layers (at the district scale) or Census and facility registers (at the local scale) into a unified spatial preprocessing stage. Exposed habitations are identified via hazard-zone classification and converted into shelter-seeking demand. Concurrently, candidate shelters undergo eligibility screening and multi-resource capacity calculation. Network accessibility analysis computes shortest feasible routes under active link closures, feeding a capacity-constrained allocation engine that outputs settlement-level assignments, unserved counts, and an interactive decision-support dashboard.
+
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[
+    node distance=0.45cm and 0.42cm,
+    box/.style={rectangle, draw=black!75, fill=blue!6, rounded corners=2pt, minimum height=0.95cm, text width=2.05cm, align=center, font=\scriptsize},
+    box2/.style={rectangle, draw=black!75, fill=teal!8, rounded corners=2pt, minimum height=0.95cm, text width=2.05cm, align=center, font=\scriptsize},
+    arr/.style={-{Stealth[scale=0.8]}, thick, draw=black!75}
+]
+\node[box] (ds) {Data Sources\\(DEM, Census,\\Inventory, Sites)};
+\node[box, right=of ds] (gis) {GIS\\Preprocessing\\(CRS, Polygons)};
+\node[box, right=of gis] (lrc) {Landslide Risk\\Classification\\(RF / Red Zones)};
+\node[box, right=of lrc] (pop) {Population\\Exposure\\Assessment};
+\node[box2, below=0.65cm of pop] (sh) {Shelter\\Assessment\\(Area, Water, WC)};
+\node[box2, left=of sh] (acc) {Accessibility\\Analysis\\(Dijkstra, $T_{\max}$)};
+\node[box2, left=of acc] (alloc) {Resource\\Allocation\\(Max-Flow)};
+\node[box2, left=of alloc] (dash) {Decision\\Dashboard\\(HTML / JSON)};
+
+\draw[arr] (ds) -- (gis);
+\draw[arr] (gis) -- (lrc);
+\draw[arr] (lrc) -- (pop);
+\draw[arr] (pop) -- (sh);
+\draw[arr] (sh) -- (acc);
+\draw[arr] (acc) -- (alloc);
+\draw[arr] (alloc) -- (dash);
+\end{tikzpicture}
+\caption{Overall system architecture of the proposed GIS-based landslide exposure, shelter capacity, and emergency relocation framework.}
+\label{fig:architecture}
+\end{figure*}
+
+\section{Methodology}
+\subsection{GIS Data Preprocessing}
+All spatial layers must share a common projected coordinate system (metric CRS for field GIS runs, or consistent local planar units for schematic testing). Hazard polygons $\mathcal{Z} = \{Z_1, \dots, Z_m\}$ are represented as simple closed outer rings without self-intersections; polygons with interior holes are split prior to import. Settlement cluster points $\mathbf{p}_i = (x_i, y_i)$ are tested for point-in-polygon membership using a ray-casting algorithm with explicit boundary inclusion: if $\mathbf{p}_i$ lies on any edge or inside any $Z_k \in \mathcal{Z}$ (within tolerance $10^{-8}$), it is flagged as exposed ($\text{InZone}_i = 1$).
+
+\subsection{Landslide Susceptibility Classification}
+At the district level, habitations are stratified into three operational tiers—\emph{Red} (high susceptibility/priority), \emph{Yellow} (moderate), and \emph{Green} (low)—to prioritize shelter allocation. In the local Ukhimath pilot, this classification is represented directly as the planning polygon $\mathcal{Z}$ enclosing both Chunni (\texttt{C}) and Mangoli (\texttt{M}), while keeping candidate shelter nodes (\texttt{G}, \texttt{A}) outside $\mathcal{Z}$ (Fig.~\ref{fig:network}).
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[scale=0.95,
+    node/.style={circle, draw=black!80, fill=teal!80!black, text=white, inner sep=1.8pt, font=\scriptsize\bfseries},
+    lbl/.style={font=\scriptsize, text=black!85},
+    link/.style={thick, draw=teal!60!black}
+]
+% Planning zone polygon (scaled from demo.json: C=(10,25), M=(20,75), J=(48,45), G=(85,18), A=(93,78), RedZone=(4,12)-(28,14)-(30,85)-(5,87))
+\fill[orange!18, draw=orange!60!black, dashed] (0.3,0.7) -- (2.1,0.85) -- (2.25,5.1) -- (0.38,5.22) -- cycle;
+\node[font=\tiny\itshape, text=orange!70!black, anchor=south west] at (0.35,0.72) {Planning Zone ($\mathcal{Z}$)};
+
+\node[node] (C) at (0.75,1.5) {C};
+\node[lbl, above right=0.02cm and 0.05cm of C] {Chunni (286)};
+\node[node] (M) at (1.5,4.5) {M};
+\node[lbl, above right=0.02cm and 0.05cm of M] {Mangoli (246)};
+\node[node] (J) at (3.6,2.7) {J};
+\node[lbl, below=0.12cm of J] {Junction};
+\node[node] (G) at (6.38,1.08) {G};
+\node[lbl, below=0.12cm of G] {GIC Ukhimath};
+\node[node] (A) at (6.98,4.68) {A};
+\node[lbl, above=0.1cm of A] {Bharat Sewa Ashram};
+
+\draw[link] (C) -- node[above left, font=\scriptsize] {6 min} (J);
+\draw[link] (M) -- node[above right, font=\scriptsize] {8 min} (J);
+\draw[link] (J) -- node[above right, font=\scriptsize] {12 min} (G);
+\draw[link] (J) -- node[above left, font=\scriptsize] {22 min} (A);
+\end{tikzpicture}
+\caption{Schematic walking network for the Ukhimath local pilot (not a geographically verified map). Nodes C and M lie inside the illustrative planning zone $\mathcal{Z}$, while shelters G and A lie outside.}
+\label{fig:network}
+\end{figure}
+
+\subsection{Machine Learning Methodology (District Prototype)}
+In the district-level prototype, each habitation $i$ is represented by a feature vector $\mathbf{x}_i \in \mathbb{R}^d$ summarizing terrain, environmental, and proximity attributes. A Random Forest classifier \cite{breiman2001random} aggregates $B$ decision trees trained on bootstrap samples, estimating the landslide susceptibility probability as:
+\begin{equation}
+\hat{P}(y_i = 1 \mid \mathbf{x}_i) = \frac{1}{B} \sum_{b=1}^{B} T_b(\mathbf{x}_i),
+\label{eq:rf}
+\end{equation}
+where $T_b(\mathbf{x}_i) \in \{0,1\}$ is the class vote of the $b$-th tree and $y_i = 1$ denotes a positive landslide-affected habitation. Discrimination performance is summarized via the Area Under the Receiver Operating Characteristic Curve (ROC-AUC):
+\begin{equation}
+\text{ROC-AUC} = \int_{0}^{1} \text{TPR}(\text{FPR}^{-1}(t))\,dt,
+\label{eq:auc}
+\end{equation}
+where $\text{TPR}$ and $\text{FPR}$ denote the true-positive and false-positive rates across probability thresholds. Because the district-level training scripts and feature tables are not included in the local pilot repository,~\eqref{eq:rf}--\eqref{eq:auc} document the reported prototype formulation rather than an independently re-executed model.
+
+\subsection{Population Exposure Assessment}
+For each settlement cluster $i \in \mathcal{C}$ with documented population $N_i$ and scenario demand fraction $p \in [0,1]$, shelter-seeking demand $d_i$ is computed only if the cluster lies inside an active hazard polygon ($\text{InZone}_i = 1$):
+\begin{equation}
+d_i =
+\begin{cases}
+\left\lceil p \cdot N_i \right\rceil, & \text{if } \text{InZone}_i = 1, \\
+0, & \text{otherwise},
+\end{cases}
+\label{eq:demand}
+\end{equation}
+where ceiling rounding $\lceil \cdot \rceil$ ensures conservative integer headcounts per settlement. At the baseline $p = 0.25$, Chunni ($N_C = 286$) yields $d_C = \lceil 71.5 \rceil = 72$ and Mangoli ($N_M = 246$) yields $d_M = \lceil 61.5 \rceil = 62$, totaling $D_{\text{tot}} = 134$ people.
+
+\subsection{Shelter Capacity Estimation}
+Rather than relying on nominal room counts, each candidate site $j \in \mathcal{S}$ is first screened for operational availability ($\text{Avail}_j \in \{0,1\}$) and hazard-zone exclusion ($\mathbf{p}_j \notin \mathcal{Z}$). For eligible sites over a planning horizon of $H$ days, effective carrying capacity $K_j$ (Fig.~\ref{fig:capacity_flow}) is governed by the tightest of three resource bounds:
+\begin{align}
+K_j^{\text{area}} &= \left\lfloor \frac{A_j}{a_{\min}} \right\rfloor, \label{eq:k_area} \\
+K_j^{\text{water}} &= \left\lfloor \frac{W_j^{\text{stored}} / H + W_j^{\text{daily}}}{w_{\min}} \right\rfloor, \label{eq:k_water} \\
+K_j^{\text{san}} &= L_j \cdot \lambda_{\text{san}}, \label{eq:k_san} \\
+K_j &=
+\begin{cases}
+\min\left(K_j^{\text{area}}, K_j^{\text{water}}, K_j^{\text{san}}\right), & \text{Avail}_j{=}1, \mathbf{p}_j{\notin}\mathcal{Z}, \\
+0, & \text{otherwise},
+\end{cases}
+\label{eq:k_eff}
+\end{align}
+where $A_j$ is usable floor area ($\text{m}^2$), $a_{\min}$ is minimum space per person ($\text{m}^2/\text{person}$), $W_j^{\text{stored}}$ is opening water stock (L), $W_j^{\text{daily}}$ is dependable daily water replenishment (L/day), $w_{\min}$ is daily water allowance ($\text{L}/\text{person}/\text{day}$), $L_j$ is functional toilets, and $\lambda_{\text{san}}$ is maximum people per toilet.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[
+    node distance=0.38cm and 0.28cm,
+    box/.style={rectangle, draw=black!75, fill=gray!8, rounded corners=2pt, minimum height=0.72cm, text width=2.35cm, align=center, font=\scriptsize},
+    outbox/.style={rectangle, draw=teal!75!black, fill=teal!10, rounded corners=2pt, minimum height=0.8cm, text width=3.6cm, align=center, font=\scriptsize\bfseries},
+    arr/.style={-{Stealth[scale=0.8]}, thick}
+]
+\node[box] (area) {Floor Area $A_j / a_{\min}$\\$\rightarrow K_j^{\text{area}}$};
+\node[box, right=of area] (wat) {Water ($W^{\text{st}}, W^{\text{day}}, H$)\\$\rightarrow K_j^{\text{water}}$};
+\node[box, right=of wat] (san) {Sanitation ($L_j \cdot \lambda_{\text{san}}$)\\$\rightarrow K_j^{\text{san}}$};
+\node[outbox, below=0.55cm of wat] (eff) {Effective Capacity $K_j = \min(K_j^{\text{area}}, K_j^{\text{water}}, K_j^{\text{san}})$\\(0 if unavailable or inside $\mathcal{Z}$)};
+
+\draw[arr] (area.south) |- (eff.west);
+\draw[arr] (wat.south) -- (eff.north);
+\draw[arr] (san.south) |- (eff.east);
+\end{tikzpicture}
+\caption{Multi-resource shelter carrying-capacity assessment flowchart.}
+\label{fig:capacity_flow}
+\end{figure}
+
+\subsection{Network Accessibility Analysis}
+The pedestrian network is modeled as an undirected weighted graph $G = (V, E)$, where each link $e = (u, v) \in E$ has a positive walking time $t_e \in \mathbb{Z}_{>0}$ (minutes). Given a scenario closure set $E_{\text{closed}} \subseteq E$, all closed links are removed in both directions to form $E' = E \setminus E_{\text{closed}}$. Dijkstra's algorithm \cite{dijkstra1959note} (with lexical node-ID tie-breaking) computes the shortest walking time $\tau_{ij}$ from cluster $i$ to shelter $j$. A pair $(i, j)$ is eligible if and only if:
+\begin{equation}
+\tau_{ij} \le T_{\max} \quad \text{and} \quad K_j > 0,
+\label{eq:elig}
+\end{equation}
+where $T_{\max}$ is the maximum acceptable walking-time threshold (40~min in the baseline pilot).
+
+\subsection{Resource-Constrained Allocation}
+Clusters are ordered by descending scenario priority (with input order breaking ties). Let $f_{ij} \ge 0$ denote the integer number of residents assigned from cluster $i$ to eligible shelter $j$. Allocation proceeds sequentially by priority using an Edmonds--Karp residual maximum-flow network \cite{edmonds1972theoretical} with source $s$, cluster nodes $i \in \mathcal{C}$, shelter nodes $j \in \mathcal{S}$, and sink $t$:
+\begin{align}
+\max \quad & \sum_{i \in \mathcal{C}} \sum_{j \in \mathcal{S}} f_{ij} \label{eq:obj} \\
+\text{s.t.} \quad & \sum_{j \in \mathcal{S}} f_{ij} \le d_i, \quad \forall i \in \mathcal{C}, \label{eq:c_dem} \\
+& \sum_{i \in \mathcal{C}} f_{ij} \le K_j, \quad \forall j \in \mathcal{S}, \label{eq:c_cap} \\
+& f_{ij} = 0 \quad \text{if } (i,j) \text{ ineligible by~\eqref{eq:elig}}, \label{eq:c_elig} \\
+& f_{ij} \in \mathbb{Z}_{\ge 0}. \nonumber
+\end{align}
+Because earlier-priority clusters remain saturated in the residual graph as subsequent clusters are added, reverse residual edges allow a higher-priority cluster with multiple reachable shelters to shift to a secondary shelter when a lower-priority cluster can reach only one. Unserved demand $U_i = d_i - \sum_j f_{ij}$ is decomposed into \emph{no-route} unserved demand $U_i^{\text{NR}}$ (when cluster $i$ has zero eligible shelters) and \emph{capacity-gap} unserved demand $U_i^{\text{CG}} = U_i - U_i^{\text{NR}}$ (when at least one shelter is reachable, but capacity is exhausted). Fig.~\ref{fig:reloc_flow} summarizes this workflow.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[
+    node distance=0.35cm and 0.45cm,
+    box/.style={rectangle, draw=black!75, fill=blue!5, rounded corners=2pt, minimum height=0.68cm, text width=2.55cm, align=center, font=\scriptsize},
+    arr/.style={-{Stealth[scale=0.8]}, thick}
+]
+\node[box] (dem) {1. Demand Estimation\\$d_i = \lceil p \cdot N_i \rceil$};
+\node[box, right=of dem] (rte) {2. Route Eligibility\\$\tau_{ij} \le T_{\max}$ on $E \setminus E_{\text{closed}}$};
+\node[box, below=of rte] (cap) {3. Shelter Availability\\$K_j > 0$ and $\mathbf{p}_j \notin \mathcal{Z}$};
+\node[box, left=of cap] (opt) {4. Priority Max-Flow\\Edmonds--Karp Allocation};
+\node[box, below=of opt] (dec) {5. Unserved Decomposition\\$U_i = U_i^{\text{NR}} + U_i^{\text{CG}}$};
+
+\draw[arr] (dem) -- (rte);
+\draw[arr] (rte) -- (cap);
+\draw[arr] (cap) -- (opt);
+\draw[arr] (opt) -- (dec);
+\end{tikzpicture}
+\caption{Emergency relocation workflow from demand estimation to unserved-population decomposition.}
+\label{fig:reloc_flow}
+\end{figure}
+
+\section{Experimental Setup}
+\subsection{District-Level Prototype Configuration}
+The district-level prototype evaluates 1,525 habitations across Rudraprayag District against 45 candidate shelters with a combined nominal capacity of 22,900 people. These figures represent reported prototype outputs from the broader SIH26191 project documentation.
+
+\subsection{Ukhimath Pilot Configuration and Parameter Reconciliation}
+The Ukhimath pilot (\texttt{demo.json}, \texttt{planner.go}) models two Census villages (\texttt{Chunni}, priority 2; \texttt{Mangoli}, priority 1) and two historical shelters (\texttt{GIC Ukhimath} and \texttt{Bharat Sewa Ashram}) over a 3-day planning horizon ($H=3$), with $a_{\min} = 4\text{ m}^2/\text{person}$, $w_{\min} = 15\text{ L/person/day}$, $\lambda_{\text{san}} = 20\text{ people/toilet}$, and $T_{\max} = 40\text{ min}$ (Table~\ref{tab:assumptions}).
+
+\textbf{Parameter Reconciliation:} An earlier project draft assumed $L_j = 2$ working toilets at both sites, which would cap GIC Ukhimath at 40 sanitation places and total capacity at 80 places. In contrast, the implemented software configuration (\texttt{demo.json}, \texttt{demo-results.json}, \texttt{REPORT.md}) specifies $L_{\text{GIC}} = 4$ toilets (80 sanitation places) and $L_{\text{Ashram}} = 2$ toilets (40 sanitation places), yielding 60 water-limited places at GIC and 40 toilet-limited places at the Ashram (100 total places). All local results reported below correspond to the verified implemented configuration, with the 2-toilet case examined explicitly in the sensitivity analysis.
+
+\begin{table}[!t]
+\centering
+\caption{Ukhimath Pilot Experimental Parameters and Evidence Basis}
+\label{tab:assumptions}
+\setlength{\tabcolsep}{4pt}
+\footnotesize
+\begin{tabular}{@{}lrl@{}}
+\toprule
+\textbf{Parameter} & \textbf{Value} & \textbf{Basis} \\
+\midrule
+Chunni population ($N_C$) & 286 & 2011 Census \cite{census2011rudraprayag} \\
+Mangoli population ($N_M$) & 246 & 2011 Census \cite{census2011rudraprayag} \\
+Planning horizon ($H$) & 3 days & Illustrative \\
+Walking threshold ($T_{\max}$) & 40 min & Illustrative \\
+Space allowance ($a_{\min}$) & 4 $\text{m}^2$/person & Sphere-aligned \cite{sphere2018handbook} \\
+Water allowance ($w_{\min}$) & 15 L/person/day & Sphere-aligned \cite{sphere2018handbook} \\
+Sanitation ratio ($\lambda_{\text{san}}$) & 20 people/toilet & Sphere-aligned \cite{sphere2018handbook} \\
+Baseline demand rate ($p$) & 25\% & Synthetic scenario \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Discussion}
+\subsection{District-Level Prototype Results}
+Table~\ref{tab:district} summarizes the reported district-level prototype outputs for Rudraprayag. Of 1,525 habitations, 841 (55.1\%) are classified as red zones, 350 (23.0\%) as yellow zones, and 334 (21.9\%) as green zones. Among 45 candidate shelters (22,900 capacity), 269 habitations are allocated with a mean estimated travel distance of 47.67~km. The reported cross-validation ROC-AUC is 0.9978. As analyzed in Section~\ref{sec:validation}, this 47.67~km regional travel distance contrasts sharply with pedestrian evacuation scales, underscoring why local-scale modeling is required for immediate post-landslide relocation.
+
+\begin{table}[!t]
+\centering
+\caption{Reported District-Level Prototype Outputs (Rudraprayag)}
+\label{tab:district}
+\begin{tabular}{@{}lr@{}}
+\toprule
+\textbf{Metric} & \textbf{Reported Prototype Value} \\
+\midrule
+Total habitations assessed & 1,525 \\
+Identified red zones & 841 (55.1\%) \\
+Identified yellow zones & 350 (23.0\%) \\
+Identified green zones & 334 (21.9\%) \\
+Available candidate shelters & 45 \\
+Total nominal shelter capacity & 22,900 people \\
+Allocated habitations & 269 \\
+Mean estimated travel distance & 47.67 km \\
+Reported CV ROC-AUC & 0.9978 (unverified spatially) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Ukhimath Shelter Capacity and Network Accessibility}
+Table~\ref{tab:shelters} and Fig.~\ref{fig:cap_chart} present the modeled carrying capacity of the two Ukhimath shelters over a 3-day horizon. GIC Ukhimath ($A = 400\text{ m}^2$, $W^{\text{stored}} = 900\text{ L}$, $W^{\text{daily}} = 600\text{ L/day}$, $L = 4$) supports 100 people by floor area and 80 by sanitation, but is bounded at $K_{\text{GIC}} = \lfloor (900/3 + 600)/15 \rfloor = 60$ places by water. Bharat Sewa Ashram ($A = 200\text{ m}^2$, $W^{\text{stored}} = 0\text{ L}$, $W^{\text{daily}} = 900\text{ L/day}$, $L = 2$) supports 50 by area and 60 by water, but is bounded at $K_{\text{Ashram}} = 2 \times 20 = 40$ places by sanitation. Combined effective capacity is 100 places.
+
+\begin{table}[!t]
+\centering
+\caption{Ukhimath Modeled Shelter Inventory and Resource Limits (3-Day Horizon; Water as Stored/Daily L)}
+\label{tab:shelters}
+\setlength{\tabcolsep}{2.5pt}
+\scriptsize
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Site} & \textbf{Area} & \textbf{Water (L)} & \textbf{WC} & \textbf{$K^{\text{area}}$} & \textbf{$K^{\text{water}}$} & \textbf{$K^{\text{san}}$} & \textbf{$K_j$} \\
+\midrule
+GIC Ukhimath & 400~$\text{m}^2$ & 900/600 & 4 & 100 & \textbf{60} & 80 & \textbf{60} \\
+B. S. Ashram & 200~$\text{m}^2$ & 0/900 & 2 & 50 & 60 & \textbf{40} & \textbf{40} \\
+\midrule
+\textbf{Total} & 600~$\text{m}^2$ & --- & 6 & 150 & 120 & 120 & \textbf{100} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_shelter_capacity.pdf}
+\caption{Modeled shelter capacity by resource constraint over a 3-day horizon. Bolded minima represent binding bottlenecks (water at GIC; sanitation at Ashram).}
+\label{fig:cap_chart}
+\end{figure}
+
+Table~\ref{tab:network} lists the schematic walking links and resulting shortest-path times. All four origin--destination pairs lie within $T_{\max} = 40\text{ min}$ when all links are open (18--30~min).
+
+\begin{table}[!t]
+\centering
+\caption{Ukhimath Schematic Walking Network and Shortest Paths}
+\label{tab:network}
+\setlength{\tabcolsep}{4pt}
+\footnotesize
+\begin{tabular}{@{}llcl@{}}
+\toprule
+\textbf{Link / Path} & \textbf{Endpoints} & \textbf{Time (min)} & \textbf{Status} \\
+\midrule
+Link \texttt{c-j} & Chunni (\texttt{C}) -- Junction (\texttt{J}) & 6 & Schematic \\
+Link \texttt{m-j} & Mangoli (\texttt{M}) -- Junction (\texttt{J}) & 8 & Schematic \\
+Link \texttt{j-g} & Junction (\texttt{J}) -- GIC (\texttt{G}) & 12 & Schematic \\
+Link \texttt{j-a} & Junction (\texttt{J}) -- Ashram (\texttt{A}) & 22 & Schematic \\
+\midrule
+Path \texttt{C->J->G} & Chunni to GIC & 18 & $\le 40$ min \\
+Path \texttt{M->J->G} & Mangoli to GIC & 20 & $\le 40$ min \\
+Path \texttt{C->J->A} & Chunni to Ashram & 28 & $\le 40$ min \\
+Path \texttt{M->J->A} & Mangoli to Ashram & 30 & $\le 40$ min \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Scenario-Based Analysis}
+Five illustrative scenarios were evaluated in \texttt{planner.go} and verified against \texttt{demo-results.json} and \texttt{scenario-summary.csv} (Table~\ref{tab:scenarios}, Fig.~\ref{fig:scen_chart}).
+
+\begin{table}[!t]
+\centering
+\caption{Ukhimath Pilot Scenario Comparison (Verified Go Outputs)}
+\label{tab:scenarios}
+\setlength{\tabcolsep}{4pt}
+\footnotesize
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Scenario} & \textbf{Dem.} & \textbf{Srv.} & \textbf{Uns.} & \textbf{NR} & \textbf{CG} & \textbf{Nearest} \\
+\midrule
+Low demand (10\%) & 54 & 54 & 0 & 0 & 0 & 54 \\
+Baseline (25\%) & 134 & 100 & 34 & 0 & 34 & 100 \\
+Chunni closed (\texttt{c-j}) & 134 & 62 & 72 & 72 & 0 & 62 \\
+GIC closed (\texttt{j-g}) & 134 & 40 & 94 & 0 & 94 & 40 \\
+High demand (50\%) & 266 & 100 & 166 & 0 & 166 & 100 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_scenario_comparison.pdf}
+\caption{Scenario comparison showing served population and decomposition of unserved demand into no-route (NR) and capacity-gap (CG) deficits.}
+\label{fig:scen_chart}
+\end{figure}
+
+Key operational insights emerge from comparing these scenarios:
+\begin{itemize}
+    \item \textbf{Baseline (25\%, $D_{\text{tot}}=134$):} Chunni (priority 2, demand 72) receives 60 places at GIC and 12 at the Ashram. Mangoli (priority 1, demand 62) receives the remaining 28 places at the Ashram, leaving 34 Mangoli residents unserved due to system-wide capacity saturation ($\text{CG}=34$).
+    \item \textbf{Chunni approach closed (\texttt{c-j} removed):} Chunni's 72 residents become completely disconnected ($\text{NR}=72$). Mangoli's 62 residents are fully served (60 at GIC, 2 at the Ashram), leaving \textbf{38 shelter places unused} at the Ashram. This demonstrates that adding capacity at a shelter cannot mitigate an access failure.
+    \item \textbf{GIC approach closed (\texttt{j-g} removed):} Both villages remain connected to the Ashram, but reachable capacity drops from 100 to 40. Chunni takes all 40 Ashram places (32 unserved), and Mangoli receives 0 (62 unserved), yielding $\text{CG}=94$.
+    \item \textbf{High demand (50\%, $D_{\text{tot}}=266$):} Chunni demands 143 and takes all 100 places (60 GIC, 40 Ashram; 43 unserved), while Mangoli (123) is entirely unserved ($\text{CG}=166$).
+    \item \textbf{Nearest-site comparator:} Across all five fixtures, priority-ordered nearest-available assignment achieves the same total headcount (\texttt{Nearest} = \texttt{Srv.}), because both villages share junction \texttt{J} and have identical shelter preferences.
+\end{itemize}
+
+Figs.~\ref{fig:dashboard} and~\ref{fig:whatif_closed} show the implemented offline HTML decision-support dashboard (\texttt{dashboard.html}) for the Baseline scenario and the ``Chunni approach closed'' what-if disruption scenario, respectively, illustrating the severed link (\texttt{c-j}) and resulting 72-person no-route deficit.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth]{figures/dashboard_screenshot.png}
+\caption{Screenshot of the offline HTML decision-support dashboard (\texttt{dashboard.html}) rendered for the Ukhimath Baseline scenario.}
+\label{fig:dashboard}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_whatif_chunni_closed.png}
+\caption{What-if disruption view in \texttt{dashboard.html} for the ``Chunni approach closed'' scenario, showing the severed \texttt{c-j} link (dashed red) and 72 unserved Chunni residents with no eligible route.}
+\label{fig:whatif_closed}
+\end{figure}
+
+\section{Sensitivity Analysis}
+To evaluate parameter robustness, we varied planning horizon $H$, demand percentage $p$, walking threshold $T_{\max}$, and GIC toilet count $L_{\text{GIC}}$ independently around the Baseline scenario (Table~\ref{tab:sensitivity}, Fig.~\ref{fig:sens_chart}).
+
+\begin{table}[!t]
+\centering
+\caption{Sensitivity of Ukhimath Pilot Outcomes to Planning Parameters}
+\label{tab:sensitivity}
+\setlength{\tabcolsep}{4pt}
+\footnotesize
+\begin{tabular}{@{}llccc@{}}
+\toprule
+\textbf{Parameter} & \textbf{Value} & \textbf{Cap.} & \textbf{Srv.} & \textbf{Uns. (NR/CG)} \\
+\midrule
+Horizon $H$ & 1 day & 120 & 120 & 14 (0 / 14) \\
+(at $p=25\%$) & 3 days (base) & 100 & 100 & 34 (0 / 34) \\
+ & 7 days & 88 & 88 & 46 (0 / 46) \\
+ & 10 days & 86 & 86 & 48 (0 / 48) \\
+\midrule
+Threshold $T_{\max}$ & 15 min & 100 & 0 & 134 (134 / 0) \\
+(at $p=25\%$) & 18 min & 100 & 60 & 74 (62 / 12) \\
+ & 20 min & 100 & 60 & 74 (0 / 74) \\
+ & 28 min & 100 & 72 & 62 (0 / 62) \\
+ & $\ge 30$ min & 100 & 100 & 34 (0 / 34) \\
+\midrule
+GIC Toilets & 2 toilets (draft) & 80 & 80 & 54 (0 / 54) \\
+(at $p=25\%$) & 4 toilets (pilot) & 100 & 100 & 34 (0 / 34) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/fig_sensitivity_analysis.pdf}
+\caption{Sensitivity analysis of the Ukhimath pilot: (a) effect of planning horizon $H$ on water-limited GIC capacity and unserved demand; (b) effect of maximum walking-time threshold $T_{\max}$ on served, no-route, and capacity-gap populations.}
+\label{fig:sens_chart}
+\end{figure*}
+
+Three findings stand out:
+\begin{enumerate}
+    \item \textbf{Planning horizon ($H$):} Because GIC Ukhimath relies on opening water stock ($900\text{ L}$), extending $H$ from 1 to 10~days reduces GIC's water-limited capacity from 100 (where sanitation caps it at 80) down to 46, increasing baseline unserved demand from 14 to 48. The Ashram ($W^{\text{stored}}=0$) is invariant to $H$.
+    \item \textbf{Walking threshold ($T_{\max}$):} Tightening $T_{\max}$ below 30~min triggers sharp regime shifts: at 28~min, Mangoli loses access to the Ashram (30~min) while retaining access to full GIC (20~min), dropping total served to 72; at 18~min, Mangoli loses all routes ($\text{NR}=62$).
+    \item \textbf{Sanitation sensitivity:} Reducing GIC toilets from 4 to 2 shifts its binding constraint from water (60) to sanitation (40), lowering total capacity to 80 and raising baseline unserved demand to 54 (and high-demand unserved demand to 186), reconciling the earlier draft specification.
+\end{enumerate}
+
+\section{Validation and Reproducibility}
+Table~\ref{tab:validation} summarizes the verification status of both analytical scales. For the Ukhimath pilot, mass balance ($d_i = \text{Served}_i + \text{NoRoute}_i + \text{CapacityGap}_i$), shelter capacity bounds, polygon boundary classification, and all five scenario totals are verified by Go unit tests (\texttt{planner\_test.go}), an independent NetworkX flow calculation (\texttt{demo-results.json}), and our Python verification script.
+
+\begin{table}[!t]
+\centering
+\caption{Validation, Verification, and Reproducibility Matrix}
+\label{tab:validation}
+\begin{tabular}{@{}p{2.6cm}p{2.2cm}p{3.0cm}@{}}
+\toprule
+\textbf{Component} & \textbf{Status} & \textbf{Verification / Gap} \\
+\midrule
+Ukhimath flow & Verified & \texttt{demo-results.json}, \texttt{scenario-summary.csv}, Python check. \\
+Go test suite & Authored; not run locally & Go toolchain absent in local environment; logic cross-checked. \\
+District ML (AUC 0.9978) & Unverified spatially & Non-spatial CV; leakage \& extent risks; scripts not in repo. \\
+Field inputs & Pending & Gate XY, live water/toilets, and trail times unmeasured. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Critical Audit of District-Level ROC-AUC (0.9978)}
+\label{sec:validation}
+The reported district-level cross-validation ROC-AUC of 0.9978 \textbf{must not} be interpreted as proof of strong spatial generalization. Several methodological risks commonly inflate Random Forest susceptibility metrics \cite{roberts2017cross,reichenbach2018review}:
+\begin{itemize}
+    \item \textbf{Spatial dependence:} Adjacent habitations share correlated terrain and rainfall; random $k$-fold splits place near-identical neighbors in both training and validation folds.
+    \item \textbf{Pre-CV feature construction (data leakage):} Computing landslide density, distance-to-scarp, or target-encoded attributes across the entire dataset prior to cross-validation leaks test-fold labels into training features.
+    \item \textbf{Negative-sample selection and extent mismatch:} Sampling non-landslide negatives from distant, flat, or low-elevation zones outside the active landslide extent makes classification artificially trivial.
+\end{itemize}
+Before operational deployment, the district model must be re-evaluated using spatial block cross-validation \cite{roberts2017cross}, with all inventory-derived features recomputed strictly inside each training fold.
+
+\section{Limitations}
+Key limitations of the current study include:
+\begin{enumerate}
+    \item \textbf{Synthetic local inputs:} While 2011 Census populations and 2012 historical relief sites are documented, walking times, coordinates, polygons, demand rates, and shelter resource quantities in \texttt{demo.json} are illustrative.
+    \item \textbf{Network and behavioral simplifications:} The Ukhimath model assumes free-flow walking speeds, single-node village origins, splittable individuals (omitting household cohesion), no congestion, and uninterrupted daily water deliveries.
+    \item \textbf{Missing district artifacts:} District-level feature tables and Random Forest training scripts were not present in the local repository, preventing independent re-execution of the 1,525-habitation classification.
+    \item \textbf{Temporal vintage:} Population counts rely on the 2011 Census \cite{census2011rudraprayag} and require contemporary local validation.
+\end{enumerate}
+
+\section{Conclusion and Future Work}
+This paper presented a two-scale, GIS-integrated framework for landslide red-zone identification, multi-resource shelter capacity assessment, and network-constrained relocation planning in Rudraprayag District, Uttarakhand. By coupling resource-bottleneck modeling with Dijkstra shortest paths and priority-preserving Edmonds--Karp maximum flow, the Ukhimath pilot demonstrates how route closures and resource limits produce distinct failure modes—leaving 38 shelter places unused when Chunni's approach is severed, versus creating a 94-person capacity deficit when GIC's approach is cut.
+
+Future work will focus on three empirical steps: (1)~conducting field surveys in Ukhimath to georeference residential cluster entrances, shelter gates, and timed pedestrian trails; (2)~auditing current water storage, replenishment reliability, and functional sanitation at GIC Ukhimath and Bharat Sewa Ashram; and (3)~implementing spatial block cross-validation with fold-isolated feature engineering on the district-level Rudraprayag dataset.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

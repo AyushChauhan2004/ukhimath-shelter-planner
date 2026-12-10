@@ -1,0 +1,148 @@
+{
+  "Title": "Ukhimath shelter planning pilot",
+  "Evidence": "Synthetic teaching scenarios. The 2011 village totals are documented. Every coordinate, polygon, road, walking time, priority, demand percentage and shelter resource in this model is illustrative.",
+  "Coordinates": "Local schematic units; no geographic reference",
+  "Days": 3,
+  "MaxMinutes": 40,
+  "AreaPerPerson": 4,
+  "LitresPerPersonDay": 15,
+  "PeoplePerToilet": 20,
+  "Nodes": [
+    {
+      "ID": "C",
+      "X": 10,
+      "Y": 25
+    },
+    {
+      "ID": "M",
+      "X": 20,
+      "Y": 75
+    },
+    {
+      "ID": "J",
+      "X": 48,
+      "Y": 45
+    },
+    {
+      "ID": "G",
+      "X": 85,
+      "Y": 18
+    },
+    {
+      "ID": "A",
+      "X": 93,
+      "Y": 78
+    }
+  ],
+  "Links": [
+    {
+      "ID": "c-j",
+      "From": "C",
+      "To": "J",
+      "WalkingMinutes": 6
+    },
+    {
+      "ID": "m-j",
+      "From": "M",
+      "To": "J",
+      "WalkingMinutes": 8
+    },
+    {
+      "ID": "j-g",
+      "From": "J",
+      "To": "G",
+      "WalkingMinutes": 12
+    },
+    {
+      "ID": "j-a",
+      "From": "J",
+      "To": "A",
+      "WalkingMinutes": 22
+    }
+  ],
+  "RedZones": [
+    [
+      {
+        "X": 4,
+        "Y": 12
+      },
+      {
+        "X": 28,
+        "Y": 14
+      },
+      {
+        "X": 30,
+        "Y": 85
+      },
+      {
+        "X": 5,
+        "Y": 87
+      }
+    ]
+  ],
+  "Clusters": [
+    {
+      "Name": "Chunni",
+      "Node": "C",
+      "Population": 286,
+      "Priority": 2
+    },
+    {
+      "Name": "Mangoli",
+      "Node": "M",
+      "Population": 246,
+      "Priority": 1
+    }
+  ],
+  "Sites": [
+    {
+      "Name": "GIC Ukhimath",
+      "Node": "G",
+      "AreaM2": 400,
+      "DailyLitres": 600,
+      "StoredLitres": 900,
+      "Toilets": 4,
+      "Available": true
+    },
+    {
+      "Name": "Bharat Sewa Ashram",
+      "Node": "A",
+      "AreaM2": 200,
+      "DailyLitres": 900,
+      "StoredLitres": 0,
+      "Toilets": 2,
+      "Available": true
+    }
+  ],
+  "Scenarios": [
+    {
+      "Name": "Low demand",
+      "DemandPercent": 10,
+      "Closed": []
+    },
+    {
+      "Name": "Baseline",
+      "DemandPercent": 25,
+      "Closed": []
+    },
+    {
+      "Name": "Chunni approach closed",
+      "DemandPercent": 25,
+      "Closed": [
+        "c-j"
+      ]
+    },
+    {
+      "Name": "GIC approach closed",
+      "DemandPercent": 25,
+      "Closed": [
+        "j-g"
+      ]
+    },
+    {
+      "Name": "High demand",
+      "DemandPercent": 50,
+      "Closed": []
+    }
+  ]
+}

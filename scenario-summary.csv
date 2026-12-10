@@ -1,0 +1,6 @@
+Scenario,Demand,Served,Unserved,NoRoute,CapacityGap,NearestServed
+Low demand,54,54,0,0,0,54
+Baseline,134,100,34,0,34,100
+Chunni approach closed,134,62,72,72,0,62
+GIC approach closed,134,40,94,0,94,40
+High demand,266,100,166,0,166,100
